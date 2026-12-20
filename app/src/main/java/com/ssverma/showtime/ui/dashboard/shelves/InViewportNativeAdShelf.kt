@@ -10,9 +10,10 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
 import com.google.android.gms.ads.nativead.NativeAd
+import com.ssverma.core.ui.theme.spacing
 import com.ssverma.shared.ads.native.ShowTimeNativeAd
 import com.ssverma.shared.ads.ui.NativeAdStyle
 
@@ -50,7 +51,7 @@ fun LazyListScope.inViewportNativeAdShelf(
                 analyticsEventPrefix = "dashboard_native_ad",
                 modifier = modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = MaterialTheme.spacing.medium)
             )
         }
     }

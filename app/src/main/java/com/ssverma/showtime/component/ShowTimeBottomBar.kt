@@ -30,17 +30,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.navigation3.runtime.NavKey
+import com.ssverma.core.ui.theme.spacing
 import com.ssverma.showtime.navigation.ShowTimeTopLevelNavItem
 import com.ssverma.showtime.navigation.ShowTimeTopLevelNavItems
+
+private object BottomBarShadowDefaults {
+    val BarHeight = 56.dp
+    val TopAmbientHeadroom = 24.dp
+    val LightAmbientRadius = 22.dp
+    val LightAmbientSpread = 1.dp
+    val LightAmbientOffsetY = 8.dp
+    const val LightAmbientAlpha = 0.14f
+    val LightTintRadius = 16.dp
+    val LightTintOffsetY = 4.dp
+    const val LightTintAlpha = 0.12f
+    val DarkShadowRadius = 20.dp
+    val DarkShadowSpread = 2.dp
+    val DarkShadowOffsetY = 8.dp
+    const val DarkShadowAlpha = 0.55f
+    val DarkGlowRadius = 18.dp
+    val DarkGlowOffsetY = 2.dp
+    const val DarkGlowAlpha = 0.18f
+    const val OledGlowAlpha = 0.16f
+}
 
 fun isHomePage(
     currentNavKey: NavKey?,
@@ -124,31 +149,98 @@ fun ShowTimeBottomBar(
         return
     }
 
+    val colorScheme = MaterialTheme.colorScheme
+    val backgroundLuminance = colorScheme.background.luminance()
+    val isDarkTheme = backgroundLuminance < 0.5f
+    val isOledTheme = backgroundLuminance < 0.01f
+    val scrimBaseColor = colorScheme.background
+    val containerColor = when {
+        isOledTheme -> colorScheme.surfaceContainerLow
+        isDarkTheme -> colorScheme.surfaceContainer
+        else -> colorScheme.surface
+    }
+    val borderColor = if (isDarkTheme) {
+        colorScheme.onSurface.copy(alpha = 0.12f)
+    } else {
+        colorScheme.outlineVariant.copy(alpha = 0.50f)
+    }
+    val groundingShadow = if (isDarkTheme) {
+        Shadow(
+            radius = BottomBarShadowDefaults.DarkShadowRadius,
+            color = colorScheme.scrim,
+            spread = BottomBarShadowDefaults.DarkShadowSpread,
+            offset = DpOffset(x = 0.dp, y = BottomBarShadowDefaults.DarkShadowOffsetY),
+            alpha = BottomBarShadowDefaults.DarkShadowAlpha
+        )
+    } else {
+        Shadow(
+            radius = BottomBarShadowDefaults.LightAmbientRadius,
+            color = colorScheme.scrim,
+            spread = BottomBarShadowDefaults.LightAmbientSpread,
+            offset = DpOffset(x = 0.dp, y = BottomBarShadowDefaults.LightAmbientOffsetY),
+            alpha = BottomBarShadowDefaults.LightAmbientAlpha
+        )
+    }
+    val ambientGlowShadow = if (isDarkTheme) {
+        Shadow(
+            radius = BottomBarShadowDefaults.DarkGlowRadius,
+            color = colorScheme.primary,
+            offset = DpOffset(x = 0.dp, y = BottomBarShadowDefaults.DarkGlowOffsetY),
+            alpha = if (isOledTheme) {
+                BottomBarShadowDefaults.OledGlowAlpha
+            } else {
+                BottomBarShadowDefaults.DarkGlowAlpha
+            }
+        )
+    } else {
+        Shadow(
+            radius = BottomBarShadowDefaults.LightTintRadius,
+            color = colorScheme.primary,
+            offset = DpOffset(x = 0.dp, y = BottomBarShadowDefaults.LightTintOffsetY),
+            alpha = BottomBarShadowDefaults.LightTintAlpha
+        )
+    }
+
     Box(
         modifier = modifier
             .fillMaxWidth()
+            .background(
+                brush = Brush.verticalGradient(
+                    colorStops = arrayOf(
+                        0.0f to Color.Transparent,
+                        0.40f to scrimBaseColor.copy(alpha = 0.50f),
+                        1.0f to scrimBaseColor.copy(alpha = 0.92f)
+                    )
+                )
+            )
             .navigationBarsPadding()
-            .padding(bottom = 16.dp, start = 16.dp, end = 16.dp)
-            .shadow(
-                elevation = 5.dp,
-                shape = CircleShape,
-                ambientColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.10f),
-                spotColor = MaterialTheme.colorScheme.scrim.copy(alpha = 0.18f),
-                clip = false
+            .padding(
+                start = MaterialTheme.spacing.medium,
+                end = MaterialTheme.spacing.medium,
+                top = BottomBarShadowDefaults.TopAmbientHeadroom,
+                bottom = MaterialTheme.spacing.medium
             ),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             shape = CircleShape,
-            color = MaterialTheme.colorScheme.surface,
+            color = containerColor,
             tonalElevation = 0.dp,
             border = BorderStroke(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                color = borderColor
             ),
             modifier = Modifier
                 .fillMaxWidth()
-                .height(56.dp)
+                .height(BottomBarShadowDefaults.BarHeight)
+                .dropShadow(
+                    shape = CircleShape,
+                    shadow = groundingShadow
+                )
+                .dropShadow(
+                    shape = CircleShape,
+                    shadow = ambientGlowShadow
+                )
         ) {
             Row(
                 modifier = Modifier

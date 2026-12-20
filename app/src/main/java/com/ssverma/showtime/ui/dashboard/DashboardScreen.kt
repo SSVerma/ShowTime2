@@ -250,7 +250,7 @@ fun DashboardScreen(
                 )
 
                 // 3. In-Viewport Native Ad Showcase (Guaranteed initial viewport viewability & high CPM)
-                if (isAdsEnabled) {
+                if (isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank()) {
                     inViewportNativeAdShelf(
                         nativeAd = uiState.nativeAd,
                         onAdLoaded = viewModel::onNativeAdLoaded,

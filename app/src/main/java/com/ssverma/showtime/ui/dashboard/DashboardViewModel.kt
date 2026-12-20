@@ -98,7 +98,7 @@ class DashboardViewModel @Inject constructor(
     val uiState: StateFlow<DashboardUiState> = _uiState.asStateFlow()
 
     private val homeSpotlightAdConfig = AdInjectionConfig(
-        placement = AdPlacement.Fixed(positions = listOf(1)),
+        placement = AdPlacement.Fixed(positions = listOf(3)),
         style = NativeAdStyle.Carousel
     )
 
