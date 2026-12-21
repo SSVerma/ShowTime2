@@ -239,10 +239,35 @@
     <string name="cd_voted_check">Voted</string>
 
     <!-- What's New Feature Tour -->
-    <string name="drawer_whats_new">What\'s New in 2.0</string>
-    <string name="whats_new_v2_headline">ShowTime 2.0 is Here</string>
+    <string name="drawer_whats_new">What\'s New in 2.1</string>
+    <string name="whats_new_v2_headline">ShowTime 2.1 is Here</string>
     <string name="whats_new_v2_subheadline">Discover powerful new tools built for cinema lovers</string>
-    <string name="whats_new_spotlight_tag">SHOWTIME 2.0 • FEATURE %1$d OF %2$d</string>
+    <string name="whats_new_spotlight_tag">SHOWTIME 2.1 • FEATURE %1$d OF %2$d</string>
+
+    <string name="whats_new_importer_title">Letterboxd &amp; IMDb Importer</string>
+    <string name="whats_new_importer_desc">Import diary, ratings &amp; watchlist CSVs from Letterboxd or IMDb locally.</string>
+
+    <string name="whats_new_filmography_title">Filmography Tracker</string>
+    <string name="whats_new_filmography_desc">Track watched progress &amp; badges on any actor or director page.</string>
+
+    <string name="whats_new_heatmap_title">Episode Rating Heatmap</string>
+    <string name="whats_new_heatmap_desc">Color-coded Series Graph showing every season and episode rating.</string>
+
+    <string name="whats_new_four_favorites_title">Four Favorites Showcase</string>
+    <string name="whats_new_four_favorites_desc">Pin your all-time top 4 favorites and share a banner card.</string>
+
+    <string name="whats_new_custom_posters_title">Custom Poster Picker</string>
+    <string name="whats_new_custom_posters_desc">Swap alternate TMDB posters that sync across your Library.</string>
+
+    <string name="whats_new_illus_csv_badge">CSV</string>
+    <string name="whats_new_illus_library_label">ShowTime</string>
+    <string name="whats_new_illus_local_label">100% Local</string>
+    <string name="whats_new_illus_superfan_label">Superfan</string>
+    <string name="whats_new_illus_progress_label">9/12</string>
+    <string name="whats_new_illus_queue_label">Queue</string>
+    <string name="whats_new_illus_series_graph">Series Graph</string>
+    <string name="whats_new_illus_top_rating">9.7</string>
+    <string name="whats_new_illus_top_four_label">Four Favorites</string>
 
     <string name="whats_new_my_lists_title">My Lists &amp; Collections</string>
     <string name="whats_new_my_lists_desc">Build custom collections, track your watchlist, and share secret queues.</string>
@@ -280,7 +305,7 @@
     <string name="whats_new_try_feature">Try %1$s</string>
     <string name="whats_new_try_feature_default">Try It Now</string>
     <string name="whats_new_revisit_feature">Revisit %1$s</string>
-    <string name="whats_new_get_started">Explore ShowTime 2.0</string>
+    <string name="whats_new_get_started">Explore ShowTime 2.1</string>
     <string name="whats_new_finish_tour">Finish Tour</string>
     <string name="whats_new_next">Next</string>
     <string name="whats_new_skip">Skip Tour</string>
@@ -288,9 +313,9 @@
     <string name="whats_new_explored_badge">Explored</string>
     <string name="whats_new_page_indicator_cd">Feature %1$d of %2$d</string>
     <string name="whats_new_close_cd">Close What\'s New</string>
-    <string name="whats_new_banner_badge">SHOWTIME 2.0</string>
-    <string name="whats_new_banner_title">What\'s New in ShowTime 2.0</string>
-    <string name="whats_new_banner_desc">Discover Cinema Diary, Cinema Receipt, Challenges, Home Screen Widgets &amp; more.</string>
+    <string name="whats_new_banner_badge">SHOWTIME 2.1</string>
+    <string name="whats_new_banner_title">What\'s New in ShowTime 2.1</string>
+    <string name="whats_new_banner_desc">Letterboxd &amp; IMDb importer, Filmography Tracker, Episode Heatmap, Four Favorites &amp; Custom Posters.</string>
     <string name="whats_new_banner_cta">Take the Tour</string>
     <string name="whats_new_banner_dismiss_cd">Dismiss What\'s New banner</string>
 

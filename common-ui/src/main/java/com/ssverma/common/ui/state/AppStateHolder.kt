@@ -199,9 +199,6 @@ class AppStateHolder @Inject constructor(
                 appConfigRepository.updateSeededGenres(seededGenres)
             }
             appConfigRepository.updateHasCompletedOnboarding(true)
-            if (campaignId.isNotEmpty()) {
-                appConfigRepository.updateLastSeenWhatsNewCampaign(campaignId)
-            }
             appConfigRepository.dismissAppInfoBottomSheet()
         }
     }

@@ -15,7 +15,12 @@ enum class CinephileFeature(
     CINEMA_RECEIPT("hub_receipt", isBadgeEligible = true),
     PEOPLE("hub_people", isBadgeEligible = false),
     DISCOVERY("hub_discovery", isBadgeEligible = true),
-    HOME_SCREEN_WIDGETS("hub_widgets", isBadgeEligible = true);
+    HOME_SCREEN_WIDGETS("hub_widgets", isBadgeEligible = true),
+    CUSTOM_POSTERS("hub_custom_posters", isBadgeEligible = true),
+    FOUR_FAVORITES("hub_four_favorites", isBadgeEligible = true),
+    EPISODE_HEATMAP("hub_episode_heatmap", isBadgeEligible = true),
+    FILMOGRAPHY_TRACKER("hub_filmography_tracker", isBadgeEligible = true),
+    LIBRARY_IMPORTER("hub_library_importer", isBadgeEligible = true);
 
     fun isNew(acknowledgedFeatures: Set<String>): Boolean {
         return isBadgeEligible && id !in acknowledgedFeatures

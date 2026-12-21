@@ -5,12 +5,17 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Diversity3
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.HistoryEdu
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SportsEsports
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -24,6 +29,9 @@ import com.ssverma.feature.library.navigation.LibraryTabDestination
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
 import com.ssverma.feature.movie.navigation.CinemaGameNavKey
+import com.ssverma.feature.movie.navigation.MovieHomeNavKey
+import com.ssverma.feature.person.navigation.PersonHomeNavKey
+import com.ssverma.feature.tv.navigation.TvShowHomeNavKey
 import com.ssverma.shared.domain.model.feature.CinephileFeature
 import com.ssverma.showtime.R
 import com.ssverma.showtime.feature.filter.navigation.UniversalDiscoveryNavKey
@@ -39,6 +47,41 @@ data class WhatsNewFeature(
 
 object WhatsNewCatalog {
     val allFeatures: List<WhatsNewFeature> = listOf(
+        WhatsNewFeature(
+            feature = CinephileFeature.LIBRARY_IMPORTER,
+            titleRes = R.string.whats_new_importer_title,
+            descriptionRes = R.string.whats_new_importer_desc,
+            icon = Icons.Rounded.UploadFile,
+            destinationNavKey = ProfileNavKey
+        ),
+        WhatsNewFeature(
+            feature = CinephileFeature.FILMOGRAPHY_TRACKER,
+            titleRes = R.string.whats_new_filmography_title,
+            descriptionRes = R.string.whats_new_filmography_desc,
+            icon = Icons.Rounded.CheckCircle,
+            destinationNavKey = PersonHomeNavKey
+        ),
+        WhatsNewFeature(
+            feature = CinephileFeature.EPISODE_HEATMAP,
+            titleRes = R.string.whats_new_heatmap_title,
+            descriptionRes = R.string.whats_new_heatmap_desc,
+            icon = Icons.Rounded.BarChart,
+            destinationNavKey = TvShowHomeNavKey
+        ),
+        WhatsNewFeature(
+            feature = CinephileFeature.FOUR_FAVORITES,
+            titleRes = R.string.whats_new_four_favorites_title,
+            descriptionRes = R.string.whats_new_four_favorites_desc,
+            icon = Icons.Rounded.GridView,
+            destinationNavKey = ProfileNavKey
+        ),
+        WhatsNewFeature(
+            feature = CinephileFeature.CUSTOM_POSTERS,
+            titleRes = R.string.whats_new_custom_posters_title,
+            descriptionRes = R.string.whats_new_custom_posters_desc,
+            icon = Icons.Rounded.Palette,
+            destinationNavKey = MovieHomeNavKey
+        ),
         WhatsNewFeature(
             feature = CinephileFeature.CINEMA_DIARY,
             titleRes = R.string.whats_new_diary_title,

@@ -188,39 +188,6 @@ fun MovieHomeContent(
                 )
             }
 
-            item(key = "movie_home_watch_providers") {
-                WatchProviderHubSection(
-                    providersUiState = uiState.watchProviders,
-                    onProviderClick = { provider ->
-                        analytics.logEvent(
-                            MovieAnalyticsEvent.WatchProviderClicked(
-                                providerInfo = provider,
-                                sourceScreen = MovieAnalyticsScreenName.MOVIE_HOME
-                            )
-                        )
-                        openWatchProviderHub(provider)
-                    },
-                    onRetry = { viewModel.fetchWatchProviders() },
-                    isMovie = true,
-                    source = "movie_home",
-                    adContent = if (adConfigProvider.isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank() && !uiState.isWatchProviderAdFailed) {
-                        {
-                            ShowTimeNativeAd(
-                                ad = uiState.watchProviderAd,
-                                loadInternally = uiState.watchProviderAd == null,
-                                loadDelayMillis = 350L,
-                                onAdLoaded = viewModel::onWatchProviderAdLoaded,
-                                onAdFailed = viewModel::onWatchProviderAdFailed,
-                                style = NativeAdStyle.CircularLogo,
-                                modifier = Modifier.size(56.dp),
-                                analyticsEventPrefix = "movie_home_watch_provider"
-                            )
-                        }
-                    } else null,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
-                )
-            }
-
             if (adConfigProvider.isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank()) {
                 item(key = "movie_home_feed_inline_ad") {
                     AnimatedVisibility(
@@ -253,6 +220,39 @@ fun MovieHomeContent(
                         )
                     }
                 }
+            }
+
+            item(key = "movie_home_watch_providers") {
+                WatchProviderHubSection(
+                    providersUiState = uiState.watchProviders,
+                    onProviderClick = { provider ->
+                        analytics.logEvent(
+                            MovieAnalyticsEvent.WatchProviderClicked(
+                                providerInfo = provider,
+                                sourceScreen = MovieAnalyticsScreenName.MOVIE_HOME
+                            )
+                        )
+                        openWatchProviderHub(provider)
+                    },
+                    onRetry = { viewModel.fetchWatchProviders() },
+                    isMovie = true,
+                    source = "movie_home",
+                    adContent = if (adConfigProvider.isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank() && !uiState.isWatchProviderAdFailed) {
+                        {
+                            ShowTimeNativeAd(
+                                ad = uiState.watchProviderAd,
+                                loadInternally = uiState.watchProviderAd == null,
+                                loadDelayMillis = 350L,
+                                onAdLoaded = viewModel::onWatchProviderAdLoaded,
+                                onAdFailed = viewModel::onWatchProviderAdFailed,
+                                style = NativeAdStyle.CircularLogo,
+                                modifier = Modifier.size(56.dp),
+                                analyticsEventPrefix = "movie_home_watch_provider"
+                            )
+                        }
+                    } else null,
+                    modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
+                )
             }
 
             item(key = "movie_home_discovery") {

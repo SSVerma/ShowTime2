@@ -211,39 +211,6 @@ fun TvShowHomeContent(
                 )
             }
 
-            item(key = "tv_home_watch_providers") {
-                WatchProviderHubSection(
-                    providersUiState = uiState.watchProviders,
-                    onProviderClick = { provider ->
-                        analytics.logEvent(
-                            TvAnalyticsEvent.WatchProviderClicked(
-                                providerInfo = provider,
-                                sourceScreen = TvAnalyticsScreenName.TV_HOME
-                            )
-                        )
-                        openWatchProviderHub(provider)
-                    },
-                    onRetry = { viewModel.fetchWatchProviders() },
-                    isMovie = false,
-                    source = "tv_home",
-                    adContent = if (adConfigProvider.isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank() && !uiState.isWatchProviderAdFailed) {
-                        {
-                            ShowTimeNativeAd(
-                                ad = uiState.watchProviderAd,
-                                loadInternally = uiState.watchProviderAd == null,
-                                loadDelayMillis = 350L,
-                                onAdLoaded = viewModel::onWatchProviderAdLoaded,
-                                onAdFailed = viewModel::onWatchProviderAdFailed,
-                                style = NativeAdStyle.CircularLogo,
-                                modifier = Modifier.size(56.dp),
-                                analyticsEventPrefix = "tv_home_watch_provider"
-                            )
-                        }
-                    } else null,
-                    modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
-                )
-            }
-
             if (adConfigProvider.isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank()) {
                 item(key = "tv_home_feed_inline_ad") {
                     AnimatedVisibility(
@@ -276,6 +243,39 @@ fun TvShowHomeContent(
                         )
                     }
                 }
+            }
+
+            item(key = "tv_home_watch_providers") {
+                WatchProviderHubSection(
+                    providersUiState = uiState.watchProviders,
+                    onProviderClick = { provider ->
+                        analytics.logEvent(
+                            TvAnalyticsEvent.WatchProviderClicked(
+                                providerInfo = provider,
+                                sourceScreen = TvAnalyticsScreenName.TV_HOME
+                            )
+                        )
+                        openWatchProviderHub(provider)
+                    },
+                    onRetry = { viewModel.fetchWatchProviders() },
+                    isMovie = false,
+                    source = "tv_home",
+                    adContent = if (adConfigProvider.isAdsEnabled && adConfigProvider.nativeAdId.isNotBlank() && !uiState.isWatchProviderAdFailed) {
+                        {
+                            ShowTimeNativeAd(
+                                ad = uiState.watchProviderAd,
+                                loadInternally = uiState.watchProviderAd == null,
+                                loadDelayMillis = 350L,
+                                onAdLoaded = viewModel::onWatchProviderAdLoaded,
+                                onAdFailed = viewModel::onWatchProviderAdFailed,
+                                style = NativeAdStyle.CircularLogo,
+                                modifier = Modifier.size(56.dp),
+                                analyticsEventPrefix = "tv_home_watch_provider"
+                            )
+                        }
+                    } else null,
+                    modifier = Modifier.padding(top = MaterialTheme.spacing.medium)
+                )
             }
 
             item(key = "tv_home_discovery") {

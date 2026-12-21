@@ -24,8 +24,13 @@ import com.ssverma.showtime.ui.whatsnew.illustration.BacklogChallengesIllustrati
 import com.ssverma.showtime.ui.whatsnew.illustration.CinemaDiaryIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.CinemaReceiptIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.CommunityListsIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.CustomPostersIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.DailyGameIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.DiscoverIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.EpisodeHeatmapIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.FilmographyTrackerIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.FourFavoritesIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.LibraryImporterIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.MyListsIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.TasteProfileIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.WidgetsIllustration
@@ -49,6 +54,11 @@ fun WhatsNewFeatureCard(
                 .height(210.dp)
         ) {
             when (feature.feature) {
+                CinephileFeature.LIBRARY_IMPORTER -> LibraryImporterIllustration()
+                CinephileFeature.FILMOGRAPHY_TRACKER -> FilmographyTrackerIllustration()
+                CinephileFeature.EPISODE_HEATMAP -> EpisodeHeatmapIllustration()
+                CinephileFeature.FOUR_FAVORITES -> FourFavoritesIllustration()
+                CinephileFeature.CUSTOM_POSTERS -> CustomPostersIllustration()
                 CinephileFeature.CINEMA_DIARY -> CinemaDiaryIllustration()
                 CinephileFeature.CINEMA_RECEIPT -> CinemaReceiptIllustration()
                 CinephileFeature.BACKLOG_CHALLENGES -> BacklogChallengesIllustration()
