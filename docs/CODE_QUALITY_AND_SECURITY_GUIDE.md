@@ -291,6 +291,78 @@ the checklist in this guide before being merged into development or release bran
     ./scripts/format-code.sh path/to/file.kt
     ```
 
+### F. Strongly Typed Data Classes Over `Pair` / `Triple` / Nested Generic Maps
+
+* **Strict Prohibition**: Never expose `Pair<A, B>`, `Triple<A, B, C>`, or nested generic maps
+  (e.g. `Map<Pair<Int, MediaType>, String>`, `Flow<Map<Pair<Int, String>, String>>`) in public APIs,
+  repository interfaces, domain contracts, `Flow`/`StateFlow` properties, or helper signatures.
+* **Why**: Tuple types erase field semantics (`.first` / `.second` give zero context), make future
+  extensions breaking, and hurt readability for open-source contributors.
+* **Mandatory Standard**: Define focused, self-documenting data classes (`*Key`, `*Entry`,
+  `*Overrides`, `*Summary`) with expressive property names and helper methods where appropriate:
+  ```kotlin
+  // ❌ FORBIDDEN: Cryptic tuple key and nested generic return type
+  interface CustomPosterRepository {
+      fun observeAllCustomPosters(): Flow<Map<Pair<Int, MediaType>, String>>
+  }
+
+  // ✅ CORRECT: Explicit, self-documenting domain data classes
+  data class CustomPosterKey(
+      val mediaId: Int,
+      val mediaType: MediaType
+  )
+
+  data class CustomPosterOverrides(
+      val postersByKey: Map<CustomPosterKey, String> = emptyMap()
+  ) {
+      fun resolvePosterUrl(
+          mediaId: Int,
+          mediaType: MediaType,
+          fallbackPosterUrl: String
+      ): String {
+          val overrideUrl = postersByKey[CustomPosterKey(mediaId = mediaId, mediaType = mediaType)]
+          return overrideUrl?.takeIf { url -> url.isNotBlank() } ?: fallbackPosterUrl
+      }
+  }
+
+  interface CustomPosterRepository {
+      fun observeAllCustomPosters(): Flow<CustomPosterOverrides>
+  }
+  ```
+
+### G. Class Member Ordering (Properties Before Functions)
+
+* **Rule**: Keep class declarations predictable and scannable across every layer (`ViewModel`,
+  `Repository`, `UseCase`, `BackupContributor`, etc.) by declaring **all properties/variables at
+  the top of the class before any methods**:
+  1. Nested types / `@AssistedFactory` interfaces
+  2. Properties & state declarations (`val`, `var`, `private val _state` paired with exposed
+     `val state`, and derived `Flow` / `StateFlow` properties)
+  3. `init { ... }` block
+  4. Public & `override` methods
+  5. `private` helper methods & mappers
+  6. `companion object` (at the bottom of the class)
+* **Standard**:
+  ```kotlin
+  // ❌ FORBIDDEN: Properties scattered between methods
+  class LibraryRepositoryImpl(...) : LibraryRepository {
+      override fun isFavoriteFlow(mediaId: Int): Flow<Boolean> = ...
+
+      private val customPosterOverridesFlow: Flow<CustomPosterOverrides> = ...
+
+      override fun getAllFavorites(): Flow<List<SavedMediaItem>> = ...
+  }
+
+  // ✅ CORRECT: All properties declared at the top before methods
+  class LibraryRepositoryImpl(...) : LibraryRepository {
+      private val customPosterOverridesFlow: Flow<CustomPosterOverrides> = ...
+
+      override fun isFavoriteFlow(mediaId: Int): Flow<Boolean> = ...
+
+      override fun getAllFavorites(): Flow<List<SavedMediaItem>> = ...
+  }
+  ```
+
 ---
 
 ## 5. Jetpack Compose Performance & Stability Guidelines
@@ -800,5 +872,11 @@ npx firebase-tools deploy --only firestore:rules --dry-run
 - [ ] **Parameter Encapsulation (`*Args`)**: Are callback and lambda signatures with more than 1
   parameter encapsulated into dedicated `*Args` data classes (e.g. `PostCommentArgs`,
   `EditCommentArgs`, `ReportCommentArgs`) to prevent transposition bugs since Kotlin lambdas lack named arguments?
+- [ ] **Typed Data Classes (No `Pair`/`Triple` APIs)**: Are public/repository/domain return types
+  and `Flow`/`StateFlow` signatures free of `Pair`, `Triple`, and nested generic maps (using
+  explicit data classes like `CustomPosterKey` / `CustomPosterOverrides` instead)?
+- [ ] **Class Member Ordering**: Are all class properties/variables (`val`, `var`, backing
+  `MutableStateFlow`, exposed `StateFlow`/`Flow`) declared at the top of the class before `init`
+  and all methods?
 - [ ] **Secrets**: Did any sensitive key or token leak into the commit diff?
 - [ ] **Device Test**: Did the APK install and run smoothly without UI jank or crash on device?

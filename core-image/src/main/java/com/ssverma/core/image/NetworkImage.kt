@@ -5,12 +5,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import coil.compose.SubcomposeAsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
+import coil.size.Size
 
 object NetworkImageDefaults {
     const val CrossFadeDurationMs = 200
@@ -29,17 +31,36 @@ fun NetworkImage(
     crossFadeDurationMillis: Int = NetworkImageDefaults.CrossFadeDurationMs,
     diskCachePolicy: CachePolicy = CachePolicy.ENABLED,
     memoryCachePolicy: CachePolicy = CachePolicy.ENABLED,
+    targetSize: Size? = null,
     onSuccess: (() -> Unit)? = null,
     onError: (() -> Unit)? = null
 ) {
-    SubcomposeAsyncImage(
-        model = ImageRequest.Builder(LocalContext.current)
+    val context = LocalContext.current
+    val imageRequest = remember(
+        context,
+        url,
+        enableCrossFade,
+        crossFadeDurationMillis,
+        diskCachePolicy,
+        memoryCachePolicy,
+        targetSize
+    ) {
+        ImageRequest.Builder(context)
             .data(url)
             .crossfade(enableCrossFade)
             .crossfade(crossFadeDurationMillis)
             .diskCachePolicy(diskCachePolicy)
             .memoryCachePolicy(memoryCachePolicy)
-            .build(),
+            .apply {
+                if (targetSize != null) {
+                    size(targetSize)
+                }
+            }
+            .build()
+    }
+
+    SubcomposeAsyncImage(
+        model = imageRequest,
         contentDescription = contentDescription,
         contentScale = contentScale,
         modifier = modifier,

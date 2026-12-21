@@ -6,6 +6,7 @@ import com.ssverma.shared.data.backup.contributors.BacklogBackupContributor
 import com.ssverma.shared.data.backup.contributors.CinemaDiaryBackupContributor
 import com.ssverma.shared.data.backup.contributors.CinemaGameBackupContributor
 import com.ssverma.shared.data.backup.contributors.CustomListsBackupContributor
+import com.ssverma.shared.data.backup.contributors.CustomPostersBackupContributor
 import com.ssverma.shared.data.backup.contributors.FavoritesBackupContributor
 import com.ssverma.shared.data.backup.contributors.ShowProgressBackupContributor
 import com.ssverma.shared.data.backup.contributors.WatchHistoryBackupContributor
@@ -72,5 +73,11 @@ abstract class BackupContributorsDataModule {
     @IntoSet
     abstract fun bindAppPreferencesBackupContributor(
         impl: AppPreferencesBackupContributor
+    ): BackupContributor
+
+    @Binds
+    @IntoSet
+    abstract fun bindCustomPostersBackupContributor(
+        impl: CustomPostersBackupContributor
     ): BackupContributor
 }

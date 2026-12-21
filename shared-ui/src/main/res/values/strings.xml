@@ -486,5 +486,23 @@
     <string name="detail_pane_empty_title">Select a Title to Explore</string>
     <string name="detail_pane_empty_subtitle">Choose any movie, series, or person from the list to inspect cast, streaming options, ratings, and trailers side by side.</string>
     <string name="detail_pane_preview_badge">Spotlight Preview</string>
+
+    <!-- Custom Poster Picker (ShowTime Pro) -->
+    <string name="custom_poster_menu_label">Poster</string>
+    <string name="custom_poster_picker_title">Choose Custom Poster</string>
+    <string name="custom_poster_picker_subtitle">Personalize how %1$s appears in your Library and collections</string>
+    <string name="custom_poster_badge_default">Default</string>
+    <string name="custom_poster_badge_active">Active</string>
+    <string name="custom_poster_badge_pro">Pro</string>
+    <string name="custom_poster_reset_default">Reset to Default</string>
+    <string name="custom_poster_empty_msg">No alternate posters available for this title yet.</string>
+    <string name="custom_poster_option_cd">Poster option %1$d</string>
+    <string name="custom_poster_saved_snackbar">Custom poster updated for %1$s</string>
+    <string name="custom_poster_reset_snackbar">Poster reset to default for %1$s</string>
+    <string name="custom_poster_gate_title">Unlock Custom Posters</string>
+    <string name="custom_poster_gate_desc">Customize alternate TMDB posters across your Library with ShowTime Pro, or watch a short ad for a 24-hour pass.</string>
+    <string name="custom_poster_gate_reward_label">Unlock for 24 Hours</string>
+    <string name="custom_poster_preview_cd">Change poster for %1$s</string>
+    <string name="custom_poster_active_label">Custom poster</string>
 </resources>
 

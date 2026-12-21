@@ -12,11 +12,16 @@ internal class DatabaseClientImpl @Inject constructor() : DatabaseClient {
         context: Context,
         config: DatabaseConfig<T>
     ): T {
-        return Room.databaseBuilder(
+        val builder = Room.databaseBuilder(
             context.applicationContext,
             config.databaseClass,
             config.databaseName
-        ).fallbackToDestructiveMigration(true)
+        )
+        if (config.migrations.isNotEmpty()) {
+            builder.addMigrations(*config.migrations.toTypedArray())
+        }
+        return builder
+            .fallbackToDestructiveMigration(true)
             .build()
     }
 }

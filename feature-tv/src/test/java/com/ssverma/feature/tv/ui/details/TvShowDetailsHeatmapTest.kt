@@ -119,7 +119,8 @@ class TvShowDetailsHeatmapTest {
             ),
             billingRepository = fakeBillingRepository,
             rewardManager = rewardManager,
-            rewardedAdManager = rewardedAdManager
+            rewardedAdManager = rewardedAdManager,
+            customPosterRepository = mockk(relaxed = true)
         )
     }
 

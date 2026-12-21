@@ -59,6 +59,7 @@ data class BackupMetadata(
     val episodeHistoryCount: Int get() = featureCounts[KEY_EPISODE_HISTORY] ?: 0
     val challengesCount: Int get() = featureCounts[KEY_CHALLENGES] ?: 0
     val blindspotsCount: Int get() = featureCounts[KEY_BLINDSPOTS] ?: 0
+    val customPostersCount: Int get() = featureCounts[KEY_CUSTOM_POSTERS] ?: 0
 
     companion object {
         const val KEY_FAVORITES = "favorites"
@@ -71,5 +72,6 @@ data class BackupMetadata(
         const val KEY_EPISODE_HISTORY = "episodeHistory"
         const val KEY_CHALLENGES = "challenges"
         const val KEY_BLINDSPOTS = "blindspots"
+        const val KEY_CUSTOM_POSTERS = "customPosters"
     }
 }

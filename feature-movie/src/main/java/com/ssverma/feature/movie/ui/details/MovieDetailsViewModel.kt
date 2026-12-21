@@ -14,8 +14,12 @@ import com.ssverma.feature.movie.domain.usecase.MovieCollectionUseCase
 import com.ssverma.feature.movie.domain.usecase.MovieDetailsUseCase
 import com.ssverma.feature.movie.ui.details.component.AiringReminderGateConfig
 import com.ssverma.feature.movie.ui.details.component.CommunityCommentsGateConfig
+import com.ssverma.feature.movie.ui.details.component.CustomPosterGateConfig
+import com.ssverma.feature.movie.ui.details.component.CustomPosterPassKey
 import com.ssverma.shared.ads.gate.FeatureGateConfig
+import com.ssverma.shared.ads.gate.PassDurations
 import com.ssverma.shared.ads.quota.RewardManager
+import com.ssverma.shared.domain.repository.CustomPosterRepository
 import com.ssverma.shared.domain.Result
 import com.ssverma.shared.domain.model.ImageShot
 import com.ssverma.shared.domain.model.MediaType
@@ -58,6 +62,7 @@ import com.ssverma.shared.domain.usecase.reminder.ScheduleAiringReminderUseCase
 import com.ssverma.shared.domain.usecase.reminder.ScheduleReminderResult
 import com.ssverma.shared.domain.utils.ReminderTimeCalculator
 import com.ssverma.shared.domain.utils.formatLocally
+import com.ssverma.shared.ui.R as SharedR
 import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
@@ -66,6 +71,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -105,7 +111,8 @@ class MovieDetailsViewModel @AssistedInject constructor(
     private val removeAiringReminderUseCase: RemoveAiringReminderUseCase,
     val billingRepository: BillingRepository,
     val rewardManager: RewardManager,
-    val rewardedAdManager: RewardedAdManager
+    val rewardedAdManager: RewardedAdManager,
+    private val customPosterRepository: CustomPosterRepository
 ) : ViewModel() {
 
     @AssistedFactory
@@ -140,16 +147,29 @@ class MovieDetailsViewModel @AssistedInject constructor(
     val reminderSnackbarEvent: StateFlow<String?> = _reminderSnackbarEvent.asStateFlow()
 
     private var pendingCommentParams: PostCommentParams? = null
+    private var pendingCustomPosterUrl: String? = null
 
-    fun dismissQuotaGate() {
-        _activeGateConfig.value = null
-        _isAdLoading.value = false
-        pendingCommentParams = null
-    }
+    val activeCustomPosterUrl: StateFlow<String?> = customPosterRepository
+        .observeCustomPosterUrl(mediaId = movieId, mediaType = MediaType.Movie)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
 
-    fun clearReminderSnackbarEvent() {
-        _reminderSnackbarEvent.value = null
-    }
+    val isCustomPosterUnlocked: StateFlow<Boolean> = combine(
+        billingRepository.isProActive,
+        rewardManager.isPassActive(CustomPosterPassKey)
+    ) { isPro, hasPass ->
+        isPro || hasPass
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    private val _isCustomPosterSheetVisible = MutableStateFlow(false)
+    val isCustomPosterSheetVisible: StateFlow<Boolean> = _isCustomPosterSheetVisible.asStateFlow()
 
     private val _isReminderSheetVisible = MutableStateFlow(false)
     val isReminderSheetVisible: StateFlow<Boolean> = _isReminderSheetVisible.asStateFlow()
@@ -162,6 +182,120 @@ class MovieDetailsViewModel @AssistedInject constructor(
 
     val reminderNotificationMinute: StateFlow<Int> = appConfigRepository.reminderNotificationMinute
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    private val _selectedProviderForAction = MutableStateFlow<ProviderActionPayload?>(null)
+    val selectedProviderForAction: StateFlow<ProviderActionPayload?> =
+        _selectedProviderForAction.asStateFlow()
+
+    private val _uiState = MutableStateFlow<UiState<MovieDetailsData, MovieFailure>>(UiState.Idle)
+    val uiState: StateFlow<UiState<MovieDetailsData, MovieFailure>> = _uiState.asStateFlow()
+
+    val imageShots: StateFlow<List<ImageShot>> = uiState
+        .map { (it as? UiState.Success)?.data?.imageShots ?: emptyList() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    private val _movieCollection = MutableStateFlow<MovieCollection?>(null)
+    val movieCollection: StateFlow<MovieCollection?> = _movieCollection.asStateFlow()
+
+    private val _isCollectionLoading = MutableStateFlow(false)
+    val isCollectionLoading: StateFlow<Boolean> = _isCollectionLoading.asStateFlow()
+
+    val watchProviderRegion: StateFlow<String> = appConfigRepository.watchProviderRegion
+
+    val mediaReactions: StateFlow<MediaReactions> = getMediaReactionsUseCase(
+        mediaType = MediaType.Movie,
+        mediaId = movieId
+    ).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = MediaReactions.empty(mediaType = MediaType.Movie, mediaId = movieId)
+    )
+
+    private val discussionTarget = DiscussionTarget.movie(movieId)
+
+    val discussions: StateFlow<List<Comment>> =
+        getDiscussionsUseCase(
+            target = discussionTarget,
+            limit = CommunityOptimizationConfig.DEFAULT_DISCUSSION_PREVIEW_LIMIT.toInt()
+        ).stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val diaryEntries: StateFlow<List<DiaryEntry>> =
+        getDiaryEntriesUseCase.forMedia(movieId, MediaType.Movie).stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    init {
+        fetchMovieDetails()
+    }
+
+    fun openCustomPosterPicker() {
+        _isCustomPosterSheetVisible.value = true
+    }
+
+    fun dismissCustomPosterPicker() {
+        _isCustomPosterSheetVisible.value = false
+    }
+
+    fun selectCustomPoster(posterUrl: String, movieTitle: String) {
+        viewModelScope.launch {
+            val isAllowed = rewardManager.isFeatureAllowed(
+                key = CustomPosterPassKey,
+                isProActive = billingRepository.isProActive.value
+            )
+            if (isAllowed) {
+                customPosterRepository.setCustomPoster(
+                    mediaId = movieId,
+                    mediaType = MediaType.Movie,
+                    posterImageUrl = posterUrl
+                )
+                _isCustomPosterSheetVisible.value = false
+                _reminderSnackbarEvent.value = application.getString(
+                    SharedR.string.custom_poster_saved_snackbar,
+                    movieTitle
+                )
+            } else {
+                pendingCustomPosterUrl = posterUrl
+                _isCustomPosterSheetVisible.value = false
+                _activeGateConfig.value = CustomPosterGateConfig
+                rewardedAdManager.loadAd()
+            }
+        }
+    }
+
+    fun resetCustomPoster(movieTitle: String) {
+        viewModelScope.launch {
+            customPosterRepository.clearCustomPoster(
+                mediaId = movieId,
+                mediaType = MediaType.Movie
+            )
+            _isCustomPosterSheetVisible.value = false
+            _reminderSnackbarEvent.value = application.getString(
+                SharedR.string.custom_poster_reset_snackbar,
+                movieTitle
+            )
+        }
+    }
+
+    fun dismissQuotaGate() {
+        _activeGateConfig.value = null
+        _isAdLoading.value = false
+        pendingCommentParams = null
+        pendingCustomPosterUrl = null
+    }
+
+    fun clearReminderSnackbarEvent() {
+        _reminderSnackbarEvent.value = null
+    }
 
     fun openReminderSheet() {
         _isReminderSheetVisible.value = true
@@ -277,6 +411,29 @@ class MovieDetailsViewModel @AssistedInject constructor(
                         }
                     }
 
+                    CustomPosterGateConfig -> {
+                        rewardManager.grantTimedPass(
+                            key = CustomPosterPassKey,
+                            durationMs = PassDurations.DAILY_PASS_MS
+                        )
+                        _activeGateConfig.value = null
+                        val pendingUrl = pendingCustomPosterUrl
+                        pendingCustomPosterUrl = null
+                        if (!pendingUrl.isNullOrBlank()) {
+                            customPosterRepository.setCustomPoster(
+                                mediaId = movieId,
+                                mediaType = MediaType.Movie,
+                                posterImageUrl = pendingUrl
+                            )
+                            _reminderSnackbarEvent.value = application.getString(
+                                SharedR.string.custom_poster_saved_snackbar,
+                                movie.title
+                            )
+                        } else {
+                            _isCustomPosterSheetVisible.value = true
+                        }
+                    }
+
                     else -> {
                         _activeGateConfig.value = null
                     }
@@ -288,10 +445,6 @@ class MovieDetailsViewModel @AssistedInject constructor(
     fun onWatchAdForReminderPass(activity: Activity, movie: Movie) =
         onWatchAdForActiveGate(activity, movie)
 
-    private val _selectedProviderForAction = MutableStateFlow<ProviderActionPayload?>(null)
-    val selectedProviderForAction: StateFlow<ProviderActionPayload?> =
-        _selectedProviderForAction.asStateFlow()
-
     fun onProviderSelectedForAction(provider: ProviderInfo, category: String) {
         _selectedProviderForAction.value =
             ProviderActionPayload(provider = provider, category = category)
@@ -301,61 +454,10 @@ class MovieDetailsViewModel @AssistedInject constructor(
         _selectedProviderForAction.value = null
     }
 
-    private val _uiState = MutableStateFlow<UiState<MovieDetailsData, MovieFailure>>(UiState.Idle)
-    val uiState: StateFlow<UiState<MovieDetailsData, MovieFailure>> = _uiState.asStateFlow()
-
-    val imageShots: StateFlow<List<ImageShot>> = uiState
-        .map { (it as? UiState.Success)?.data?.imageShots ?: emptyList() }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    private val _movieCollection = MutableStateFlow<MovieCollection?>(null)
-    val movieCollection: StateFlow<MovieCollection?> = _movieCollection.asStateFlow()
-
-    private val _isCollectionLoading = MutableStateFlow(false)
-    val isCollectionLoading: StateFlow<Boolean> = _isCollectionLoading.asStateFlow()
-
-    val watchProviderRegion: StateFlow<String> = appConfigRepository.watchProviderRegion
-
-    val mediaReactions: StateFlow<MediaReactions> = getMediaReactionsUseCase(
-        mediaType = MediaType.Movie,
-        mediaId = movieId
-    ).stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = MediaReactions.empty(mediaType = MediaType.Movie, mediaId = movieId)
-    )
-
-    private val discussionTarget = DiscussionTarget.movie(movieId)
-
-    val discussions: StateFlow<List<Comment>> =
-        getDiscussionsUseCase(
-            target = discussionTarget,
-            limit = CommunityOptimizationConfig.DEFAULT_DISCUSSION_PREVIEW_LIMIT.toInt()
-        ).stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    val diaryEntries: StateFlow<List<DiaryEntry>> =
-        getDiaryEntriesUseCase.forMedia(movieId, MediaType.Movie).stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
     fun saveDiaryEntry(entry: DiaryEntry) {
         viewModelScope.launch {
             saveDiaryEntryUseCase(entry)
         }
-    }
-
-    init {
-        fetchMovieDetails()
     }
 
     fun fetchMovieDetails() {

@@ -24,6 +24,7 @@ import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material.icons.rounded.FolderSpecial
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.NotificationsNone
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
@@ -112,6 +113,7 @@ fun MediaOmniActionMenu(
     onCustomListClick: (() -> Unit)? = null,
     onOpenDiscussions: (() -> Unit)? = null,
     onShare: (() -> Unit)? = null,
+    onChangePoster: (() -> Unit)? = null,
     onShowFeedback: ((ShowFeedbackArgs) -> Unit)? = null,
     onOpenProPaywall: (() -> Unit)? = null,
     config: MediaOmniMenuConfig = MediaOmniMenuConfig.Default,
@@ -287,6 +289,21 @@ fun MediaOmniActionMenu(
                         } else {
                             showLogDialog = true
                         }
+                    }
+                )
+            )
+        }
+
+        if (onChangePoster != null) {
+            add(
+                QuickActionItem(
+                    label = stringResource(R.string.custom_poster_menu_label),
+                    icon = Icons.Rounded.Palette,
+                    tint = MaterialTheme.colorScheme.primary,
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                    onClick = {
+                        dismissMenu()
+                        onChangePoster()
                     }
                 )
             )

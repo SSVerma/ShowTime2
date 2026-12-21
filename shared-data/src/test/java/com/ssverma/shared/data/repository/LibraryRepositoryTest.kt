@@ -2,13 +2,20 @@ package com.ssverma.shared.data.repository
 
 import com.google.common.truth.Truth.assertThat
 import com.ssverma.shared.data.local.db.dao.CustomListDao
+import com.ssverma.shared.data.local.db.dao.CustomPosterDao
 import com.ssverma.shared.data.local.db.dao.FavoriteDao
 import com.ssverma.shared.data.local.db.dao.WatchHistoryDao
 import com.ssverma.shared.data.local.db.dao.WatchlistDao
+import com.ssverma.shared.data.local.db.entity.CustomPosterEntity
+import com.ssverma.shared.data.local.db.entity.FavoriteEntity
+import com.ssverma.shared.data.local.db.entity.WatchlistEntity
 import com.ssverma.shared.domain.model.MediaType
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Test
@@ -160,4 +167,64 @@ class LibraryRepositoryTest {
             coVerify { mockCustomListDao.clearAllListItems() }
             coVerify { mockCustomListDao.clearAllLists() }
         }
+
+    @Test
+    fun `custom poster overrides posterImageUrl in favorites and watchlist snapshot`() = runTest {
+        val mockCustomPosterDao: CustomPosterDao = mockk()
+        every { mockCustomPosterDao.getAllCustomPostersFlow() } returns flowOf(
+            listOf(
+                CustomPosterEntity(
+                    mediaId = 101,
+                    mediaType = "movie",
+                    posterImageUrl = "https://image.tmdb.org/t/p/w500/custom.jpg"
+                )
+            )
+        )
+        val customRepository = LibraryRepositoryImpl(
+            favoriteDao = mockFavoriteDao,
+            watchlistDao = mockWatchlistDao,
+            watchHistoryDao = mockWatchHistoryDao,
+            customListDao = mockCustomListDao,
+            customPosterDao = mockCustomPosterDao
+        )
+        coEvery { mockCustomPosterDao.getAllCustomPosters() } returns listOf(
+            CustomPosterEntity(
+                mediaId = 101,
+                mediaType = "movie",
+                posterImageUrl = "https://image.tmdb.org/t/p/w500/custom.jpg"
+            )
+        )
+        every { mockFavoriteDao.getAllFavoritesFlow() } returns flowOf(
+            listOf(
+                FavoriteEntity(
+                    mediaId = 101,
+                    mediaType = "movie",
+                    title = "Inception",
+                    posterImageUrl = "https://image.tmdb.org/t/p/w500/default.jpg",
+                    backdropImageUrl = "",
+                    voteAvg = 8.8f,
+                    releaseDate = "2010-07-16"
+                )
+            )
+        )
+        coEvery { mockWatchlistDao.getAllWatchlist() } returns listOf(
+            WatchlistEntity(
+                mediaId = 101,
+                mediaType = "movie",
+                title = "Inception",
+                posterImageUrl = "https://image.tmdb.org/t/p/w500/default.jpg",
+                backdropImageUrl = "",
+                voteAvg = 8.8f,
+                releaseDate = "2010-07-16"
+            )
+        )
+
+        val favorites = customRepository.getAllFavorites().first()
+        val watchlistSnapshot = customRepository.getWatchlistSnapshot()
+
+        assertThat(favorites.first().posterImageUrl)
+            .isEqualTo("https://image.tmdb.org/t/p/w500/custom.jpg")
+        assertThat(watchlistSnapshot.first().posterImageUrl)
+            .isEqualTo("https://image.tmdb.org/t/p/w500/custom.jpg")
+    }
 }

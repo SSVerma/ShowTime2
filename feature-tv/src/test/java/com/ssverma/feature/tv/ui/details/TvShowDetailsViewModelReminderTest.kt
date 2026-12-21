@@ -108,7 +108,8 @@ class TvShowDetailsViewModelReminderTest {
             removeAiringReminderUseCase = removeAiringReminderUseCase,
             billingRepository = fakeBillingRepository,
             rewardManager = rewardManager,
-            rewardedAdManager = rewardedAdManager
+            rewardedAdManager = rewardedAdManager,
+            customPosterRepository = mockk(relaxed = true)
         )
     }
 
@@ -226,7 +227,8 @@ class TvShowDetailsViewModelReminderTest {
                 removeAiringReminderUseCase = removeAiringReminderUseCase,
                 billingRepository = fakeBillingRepository,
                 rewardManager = rewardManager,
-                rewardedAdManager = rewardedAdManager
+                rewardedAdManager = rewardedAdManager,
+                customPosterRepository = mockk(relaxed = true)
             )
 
             coEvery { postCommentUseCase(any()) } returnsMany listOf(

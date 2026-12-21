@@ -162,6 +162,9 @@ private fun MovieContent(
     val reminderSnackbarEvent by viewModel.reminderSnackbarEvent.collectAsStateWithLifecycle()
     val movieCollection by viewModel.movieCollection.collectAsStateWithLifecycle()
     val isCollectionLoading by viewModel.isCollectionLoading.collectAsStateWithLifecycle()
+    val activeCustomPosterUrl by viewModel.activeCustomPosterUrl.collectAsStateWithLifecycle()
+    val isCustomPosterSheetVisible by viewModel.isCustomPosterSheetVisible.collectAsStateWithLifecycle()
+    val isCustomPosterUnlocked by viewModel.isCustomPosterUnlocked.collectAsStateWithLifecycle()
     var showLogDialog by remember { mutableStateOf(false) }
     val analytics = LocalAnalytics.current
     val watchProviderAd = null // Disabled: screen-eager ad with near-zero impression yield
@@ -255,6 +258,12 @@ private fun MovieContent(
                     )
                     context.dispatchShareTextIntent(text = shareableText)
                 },
+                onChangePoster = if (movie.posters.size > 1) {
+                    viewModel::openCustomPosterPicker
+                } else {
+                    null
+                },
+                activeCustomPosterUrl = activeCustomPosterUrl,
                 onShowFeedback = handleShowFeedback,
                 isSideBySideRootDetail = isSideBySideRootDetail
             )
@@ -536,7 +545,17 @@ private fun MovieContent(
             onRemoveReminder = {
                 viewModel.removeReminder(movie)
             },
-            onDismissReminderSheet = viewModel::dismissReminderSheet
+            onDismissReminderSheet = viewModel::dismissReminderSheet,
+            isCustomPosterSheetVisible = isCustomPosterSheetVisible,
+            activeCustomPosterUrl = activeCustomPosterUrl,
+            isCustomPosterUnlocked = isCustomPosterUnlocked,
+            onSelectCustomPoster = { posterUrl ->
+                viewModel.selectCustomPoster(posterUrl = posterUrl, movieTitle = movie.title)
+            },
+            onResetCustomPoster = {
+                viewModel.resetCustomPoster(movieTitle = movie.title)
+            },
+            onDismissCustomPosterSheet = viewModel::dismissCustomPosterPicker
         )
     }
 }

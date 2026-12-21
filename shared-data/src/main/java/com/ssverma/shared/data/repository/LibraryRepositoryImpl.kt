@@ -2,6 +2,7 @@ package com.ssverma.shared.data.repository
 
 import com.ssverma.shared.data.local.db.dao.CustomListDao
 import com.ssverma.shared.data.local.db.dao.CustomListWithItems
+import com.ssverma.shared.data.local.db.dao.CustomPosterDao
 import com.ssverma.shared.data.local.db.dao.FavoriteDao
 import com.ssverma.shared.data.local.db.dao.JoinedSecretListDao
 import com.ssverma.shared.data.local.db.dao.WatchHistoryDao
@@ -18,6 +19,8 @@ import com.ssverma.shared.domain.model.MediaType
 import com.ssverma.shared.domain.model.community.CommunityCuratedList
 import com.ssverma.shared.domain.model.library.CustomList
 import com.ssverma.shared.domain.model.library.CustomListItem
+import com.ssverma.shared.domain.model.library.CustomPosterKey
+import com.ssverma.shared.domain.model.library.CustomPosterOverrides
 import com.ssverma.shared.domain.model.library.JoinedSecretList
 import com.ssverma.shared.domain.model.library.SavedMediaItem
 import com.ssverma.shared.domain.model.library.SecretSharedListItem
@@ -25,9 +28,13 @@ import com.ssverma.shared.domain.notifier.WidgetSyncNotifier
 import com.ssverma.shared.domain.repository.LibraryRepository
 import com.ssverma.shared.domain.repository.SecretSharedListRepository
 import dagger.Lazy
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import java.util.UUID
 import javax.inject.Inject
@@ -41,8 +48,25 @@ class LibraryRepositoryImpl @Inject constructor(
     private val customListDao: CustomListDao,
     private val joinedSecretListDao: JoinedSecretListDao? = null,
     private val widgetSyncNotifier: WidgetSyncNotifier? = null,
-    private val secretSharedListRepository: Lazy<SecretSharedListRepository>? = null
+    private val secretSharedListRepository: Lazy<SecretSharedListRepository>? = null,
+    private val customPosterDao: CustomPosterDao? = null
 ) : LibraryRepository {
+
+    private val customPosterOverridesFlow: Flow<CustomPosterOverrides> =
+        customPosterDao?.getAllCustomPostersFlow()
+            ?.map { entities ->
+                CustomPosterOverrides(
+                    postersByKey = entities.associate { entity ->
+                        CustomPosterKey(
+                            mediaId = entity.mediaId,
+                            mediaType = entity.mediaType.toMediaType()
+                        ) to entity.posterImageUrl
+                    }
+                )
+            }
+            ?.distinctUntilChanged()
+            ?.flowOn(Dispatchers.Default)
+            ?: flowOf(CustomPosterOverrides.Empty)
 
     override fun isFavoriteFlow(mediaId: Int): Flow<Boolean> {
         return favoriteDao.isFavoriteFlow(mediaId)
@@ -228,65 +252,110 @@ class LibraryRepositoryImpl @Inject constructor(
     }
 
     override fun getAllFavorites(): Flow<List<SavedMediaItem>> {
-        return favoriteDao.getAllFavoritesFlow().map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            favoriteDao.getAllFavoritesFlow(),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getAllWatchlist(): Flow<List<SavedMediaItem>> {
-        return watchlistDao.getAllWatchlistFlow().map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            watchlistDao.getAllWatchlistFlow(),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override suspend fun getWatchlistSnapshot(): List<SavedMediaItem> {
-        return watchlistDao.getAllWatchlist().map { it.toSavedMediaItem() }
+        val customPosters = customPosterDao?.getAllCustomPosters()
+            ?.let { entities ->
+                CustomPosterOverrides(
+                    postersByKey = entities.associate { entity ->
+                        CustomPosterKey(
+                            mediaId = entity.mediaId,
+                            mediaType = entity.mediaType.toMediaType()
+                        ) to entity.posterImageUrl
+                    }
+                )
+            }
+            ?: CustomPosterOverrides.Empty
+        return watchlistDao.getAllWatchlist()
+            .map { entity -> entity.toSavedMediaItem(customPosters) }
     }
 
     override fun getAllWatchHistory(): Flow<List<SavedMediaItem>> {
-        return watchHistoryDao.getAllHistoryFlow().map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            watchHistoryDao.getAllHistoryFlow(),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getFavoriteMovies(): Flow<List<SavedMediaItem>> {
-        return favoriteDao.getFavoritesByTypeFlow("movie").map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            favoriteDao.getFavoritesByTypeFlow("movie"),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getFavoriteTvShows(): Flow<List<SavedMediaItem>> {
-        return favoriteDao.getFavoritesByTypeFlow("tv").map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            favoriteDao.getFavoritesByTypeFlow("tv"),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getWatchlistMovies(): Flow<List<SavedMediaItem>> {
-        return watchlistDao.getWatchlistByTypeFlow("movie").map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            watchlistDao.getWatchlistByTypeFlow("movie"),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getWatchlistTvShows(): Flow<List<SavedMediaItem>> {
-        return watchlistDao.getWatchlistByTypeFlow("tv").map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            watchlistDao.getWatchlistByTypeFlow("tv"),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getWatchHistory(): Flow<List<SavedMediaItem>> {
-        return watchHistoryDao.getAllHistoryFlow().map { list ->
-            list.map { it.toSavedMediaItem() }
+        return combine(
+            watchHistoryDao.getAllHistoryFlow(),
+            customPosterOverridesFlow
+        ) { list, customPosters ->
+            list.map { entity -> entity.toSavedMediaItem(customPosters) }
         }
     }
 
     override fun getCustomListsFlow(): Flow<List<CustomList>> {
-        return customListDao.getAllListsWithItemsFlow().map { lists ->
-            lists.map { it.toCustomList() }
+        return combine(
+            customListDao.getAllListsWithItemsFlow(),
+            customPosterOverridesFlow
+        ) { lists, customPosters ->
+            lists.map { listWithItems -> listWithItems.toCustomList(customPosters) }
         }
     }
 
     override fun getCustomListWithItemsFlow(listId: String): Flow<CustomList?> {
-        return customListDao.getListWithItemsFlow(listId).map { it?.toCustomList() }
+        return combine(
+            customListDao.getListWithItemsFlow(listId),
+            customPosterOverridesFlow
+        ) { listWithItems, customPosters ->
+            listWithItems?.toCustomList(customPosters)
+        }
     }
 
     override suspend fun createCustomList(
@@ -641,13 +710,39 @@ class LibraryRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun CustomListItemEntity.toCustomListItem(): CustomListItem {
+    private fun CustomListWithItems.toCustomList(
+        customPosters: CustomPosterOverrides
+    ): CustomList {
+        return CustomList(
+            listId = list.listId,
+            title = list.title,
+            description = list.description,
+            coverImageUrl = list.coverImageUrl,
+            isPublic = list.isPublic,
+            isCloned = list.isCloned,
+            sourceAuthorName = list.sourceAuthorName,
+            secretShareCode = list.secretShareCode,
+            sourceCommunityListId = list.sourceCommunityListId,
+            items = items.map { entity -> entity.toCustomListItem(customPosters) },
+            createdAt = list.createdAt,
+            updatedAt = list.updatedAt
+        )
+    }
+
+    private fun CustomListItemEntity.toCustomListItem(
+        customPosters: CustomPosterOverrides = CustomPosterOverrides.Empty
+    ): CustomListItem {
+        val resolvedMediaType = mediaType.toMediaType()
         return CustomListItem(
             listId = listId,
             mediaId = mediaId,
-            mediaType = mediaType.toMediaType(),
+            mediaType = resolvedMediaType,
             title = title,
-            posterImageUrl = posterImageUrl,
+            posterImageUrl = customPosters.resolvePosterUrl(
+                mediaId = mediaId,
+                mediaType = resolvedMediaType,
+                fallbackPosterUrl = posterImageUrl
+            ),
             backdropImageUrl = backdropImageUrl,
             voteAvg = voteAvg,
             userNotes = userNotes,
@@ -656,38 +751,65 @@ class LibraryRepositoryImpl @Inject constructor(
         )
     }
 
-    private fun FavoriteEntity.toSavedMediaItem() = SavedMediaItem(
-        mediaId = mediaId,
-        mediaType = mediaType.toMediaType(),
-        title = title,
-        posterImageUrl = posterImageUrl,
-        backdropImageUrl = backdropImageUrl,
-        voteAvg = voteAvg,
-        releaseDate = releaseDate,
-        addedAt = addedAt
-    )
+    private fun FavoriteEntity.toSavedMediaItem(
+        customPosters: CustomPosterOverrides = CustomPosterOverrides.Empty
+    ): SavedMediaItem {
+        val resolvedMediaType = mediaType.toMediaType()
+        return SavedMediaItem(
+            mediaId = mediaId,
+            mediaType = resolvedMediaType,
+            title = title,
+            posterImageUrl = customPosters.resolvePosterUrl(
+                mediaId = mediaId,
+                mediaType = resolvedMediaType,
+                fallbackPosterUrl = posterImageUrl
+            ),
+            backdropImageUrl = backdropImageUrl,
+            voteAvg = voteAvg,
+            releaseDate = releaseDate,
+            addedAt = addedAt
+        )
+    }
 
-    private fun WatchlistEntity.toSavedMediaItem() = SavedMediaItem(
-        mediaId = mediaId,
-        mediaType = mediaType.toMediaType(),
-        title = title,
-        posterImageUrl = posterImageUrl,
-        backdropImageUrl = backdropImageUrl,
-        voteAvg = voteAvg,
-        releaseDate = releaseDate,
-        addedAt = addedAt
-    )
+    private fun WatchlistEntity.toSavedMediaItem(
+        customPosters: CustomPosterOverrides = CustomPosterOverrides.Empty
+    ): SavedMediaItem {
+        val resolvedMediaType = mediaType.toMediaType()
+        return SavedMediaItem(
+            mediaId = mediaId,
+            mediaType = resolvedMediaType,
+            title = title,
+            posterImageUrl = customPosters.resolvePosterUrl(
+                mediaId = mediaId,
+                mediaType = resolvedMediaType,
+                fallbackPosterUrl = posterImageUrl
+            ),
+            backdropImageUrl = backdropImageUrl,
+            voteAvg = voteAvg,
+            releaseDate = releaseDate,
+            addedAt = addedAt
+        )
+    }
 
-    private fun WatchHistoryEntity.toSavedMediaItem() = SavedMediaItem(
-        mediaId = mediaId,
-        mediaType = mediaType.toMediaType(),
-        title = title,
-        posterImageUrl = posterImageUrl,
-        backdropImageUrl = "",
-        voteAvg = voteAvg,
-        releaseDate = "",
-        addedAt = watchedAt
-    )
+    private fun WatchHistoryEntity.toSavedMediaItem(
+        customPosters: CustomPosterOverrides = CustomPosterOverrides.Empty
+    ): SavedMediaItem {
+        val resolvedMediaType = mediaType.toMediaType()
+        return SavedMediaItem(
+            mediaId = mediaId,
+            mediaType = resolvedMediaType,
+            title = title,
+            posterImageUrl = customPosters.resolvePosterUrl(
+                mediaId = mediaId,
+                mediaType = resolvedMediaType,
+                fallbackPosterUrl = posterImageUrl
+            ),
+            backdropImageUrl = "",
+            voteAvg = voteAvg,
+            releaseDate = "",
+            addedAt = watchedAt
+        )
+    }
 
     private fun MediaType.toStorageKey(): String = when (this) {
         MediaType.Movie -> "movie"

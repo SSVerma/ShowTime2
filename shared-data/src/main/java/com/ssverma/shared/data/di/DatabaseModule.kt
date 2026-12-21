@@ -6,6 +6,7 @@ import com.ssverma.core.storage.db.DatabaseConfig
 import com.ssverma.shared.data.local.db.ShowTimeDatabase
 import com.ssverma.shared.data.local.db.dao.AiringReminderDao
 import com.ssverma.shared.data.local.db.dao.CustomListDao
+import com.ssverma.shared.data.local.db.dao.CustomPosterDao
 import com.ssverma.shared.data.local.db.dao.DiaryDao
 import com.ssverma.shared.data.local.db.dao.EpisodeWatchHistoryDao
 import com.ssverma.shared.data.local.db.dao.FavoriteDao
@@ -34,7 +35,8 @@ object DatabaseModule {
             context = context,
             config = DatabaseConfig(
                 databaseName = "showtime_database",
-                databaseClass = ShowTimeDatabase::class.java
+                databaseClass = ShowTimeDatabase::class.java,
+                migrations = listOf(ShowTimeDatabase.MIGRATION_12_13)
             )
         )
     }
@@ -91,5 +93,11 @@ object DatabaseModule {
     @Singleton
     fun provideJoinedSecretListDao(database: ShowTimeDatabase): JoinedSecretListDao {
         return database.joinedSecretListDao()
+    }
+
+    @Provides
+    @Singleton
+    fun provideCustomPosterDao(database: ShowTimeDatabase): CustomPosterDao {
+        return database.customPosterDao()
     }
 }

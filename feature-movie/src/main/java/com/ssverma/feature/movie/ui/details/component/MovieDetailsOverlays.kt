@@ -2,10 +2,13 @@ package com.ssverma.feature.movie.ui.details.component
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.runtime.Composable
+import com.ssverma.feature.movie.ui.details.ProviderActionPayload
 import com.ssverma.shared.ads.gate.FeatureGateConfig
 import com.ssverma.shared.ads.gate.FeaturePassPolicy
 import com.ssverma.shared.ads.gate.GatePresentationStyle
+import com.ssverma.shared.ads.gate.PassDurations
 import com.ssverma.shared.ads.gate.ShowTimeFeatureGate
 import com.ssverma.shared.ads.quota.PassKey
 import com.ssverma.shared.domain.model.MediaType
@@ -17,8 +20,8 @@ import com.ssverma.shared.ui.component.diary.LogAndRateDialog
 import com.ssverma.shared.ui.component.notification.NotificationPermissionDialogs
 import com.ssverma.shared.ui.component.notification.NotificationPermissionHandler
 import com.ssverma.shared.ui.component.reminder.AiringReminderSheet
+import com.ssverma.shared.ui.component.section.CustomPosterPickerBottomSheet
 import com.ssverma.shared.ui.component.section.WhereToWatchActionBottomSheet
-import com.ssverma.feature.movie.ui.details.ProviderActionPayload
 import com.ssverma.shared.ui.R as SharedR
 
 val AiringReminderPassKey = PassKey("airing_reminders")
@@ -49,6 +52,21 @@ val CommunityCommentsGateConfig = FeatureGateConfig(
     )
 )
 
+val CustomPosterPassKey = PassKey("custom_posters")
+
+val CustomPosterGateConfig = FeatureGateConfig(
+    titleRes = SharedR.string.custom_poster_gate_title,
+    descriptionRes = SharedR.string.custom_poster_gate_desc,
+    rewardActionLabelRes = SharedR.string.custom_poster_gate_reward_label,
+    icon = Icons.Rounded.Palette,
+    presentationStyle = GatePresentationStyle.BottomSheet,
+    passPolicy = FeaturePassPolicy.TimedPass(
+        passKey = CustomPosterPassKey,
+        durationMs = PassDurations.DAILY_PASS_MS,
+        durationLabel = "24h"
+    )
+)
+
 @Composable
 fun MovieDetailsOverlays(
     movie: Movie,
@@ -75,7 +93,13 @@ fun MovieDetailsOverlays(
     reminderNotificationMinute: Int,
     onScheduleReminder: (leadDays: Int, hour: Int, minute: Int) -> Unit,
     onRemoveReminder: () -> Unit,
-    onDismissReminderSheet: () -> Unit
+    onDismissReminderSheet: () -> Unit,
+    isCustomPosterSheetVisible: Boolean = false,
+    activeCustomPosterUrl: String? = null,
+    isCustomPosterUnlocked: Boolean = false,
+    onSelectCustomPoster: (String) -> Unit = {},
+    onResetCustomPoster: () -> Unit = {},
+    onDismissCustomPosterSheet: () -> Unit = {}
 ) {
     NotificationPermissionDialogs(handler = notificationPermissionHandler)
 
@@ -135,5 +159,18 @@ fun MovieDetailsOverlays(
                 onDismissRequest = onDismissReminderSheet
             )
         }
+    }
+
+    if (isCustomPosterSheetVisible) {
+        CustomPosterPickerBottomSheet(
+            mediaTitle = movie.title,
+            defaultPosterUrl = movie.posterImageUrl,
+            activeCustomPosterUrl = activeCustomPosterUrl,
+            availablePosters = movie.posters,
+            isUnlocked = isCustomPosterUnlocked,
+            onSelectPoster = onSelectCustomPoster,
+            onResetDefault = onResetCustomPoster,
+            onDismissRequest = onDismissCustomPosterSheet
+        )
     }
 }

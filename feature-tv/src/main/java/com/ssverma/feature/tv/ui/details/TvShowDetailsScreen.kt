@@ -175,6 +175,9 @@ private fun TvShowContent(
     val reminderSnackbarEvent by viewModel.reminderSnackbarEvent.collectAsStateWithLifecycle()
     val heatmapState by viewModel.heatmapState.collectAsStateWithLifecycle()
     val isLoadingAllHeatmapSeasons by viewModel.isLoadingAllHeatmapSeasons.collectAsStateWithLifecycle()
+    val activeCustomPosterUrl by viewModel.activeCustomPosterUrl.collectAsStateWithLifecycle()
+    val isCustomPosterSheetVisible by viewModel.isCustomPosterSheetVisible.collectAsStateWithLifecycle()
+    val isCustomPosterUnlocked by viewModel.isCustomPosterUnlocked.collectAsStateWithLifecycle()
     var showLogDialog by remember { mutableStateOf(false) }
     val analytics = LocalAnalytics.current
     val watchProviderAd = null // Disabled: screen-eager ad with near-zero impression yield
@@ -271,6 +274,12 @@ private fun TvShowContent(
                     )
                     context.dispatchShareTextIntent(text = shareableText)
                 },
+                onChangePoster = if (tvShow.posters.size > 1) {
+                    viewModel::openCustomPosterPicker
+                } else {
+                    null
+                },
+                activeCustomPosterUrl = activeCustomPosterUrl,
                 onShowFeedback = handleShowFeedback,
                 isSideBySideRootDetail = isSideBySideRootDetail
             )
@@ -600,7 +609,17 @@ private fun TvShowContent(
             onRemoveReminder = {
                 viewModel.removeReminder(tvShow)
             },
-            onDismissReminderSheet = viewModel::dismissReminderSheet
+            onDismissReminderSheet = viewModel::dismissReminderSheet,
+            isCustomPosterSheetVisible = isCustomPosterSheetVisible,
+            activeCustomPosterUrl = activeCustomPosterUrl,
+            isCustomPosterUnlocked = isCustomPosterUnlocked,
+            onSelectCustomPoster = { posterUrl ->
+                viewModel.selectCustomPoster(posterUrl = posterUrl, showTitle = tvShow.title)
+            },
+            onResetCustomPoster = {
+                viewModel.resetCustomPoster(showTitle = tvShow.title)
+            },
+            onDismissCustomPosterSheet = viewModel::dismissCustomPosterPicker
         )
     }
 }

@@ -17,8 +17,13 @@ import com.ssverma.feature.tv.domain.usecase.SeriesHeatmapParams
 import com.ssverma.feature.tv.domain.usecase.TvShowDetailsUseCase
 import com.ssverma.feature.tv.ui.details.component.AiringReminderGateConfig
 import com.ssverma.feature.tv.ui.details.component.CommunityCommentsGateConfig
+import com.ssverma.feature.tv.ui.details.component.CustomPosterGateConfig
+import com.ssverma.feature.tv.ui.details.component.CustomPosterPassKey
 import com.ssverma.shared.ads.gate.FeatureGateConfig
+import com.ssverma.shared.ads.gate.PassDurations
 import com.ssverma.shared.ads.quota.RewardManager
+import com.ssverma.shared.domain.repository.CustomPosterRepository
+import com.ssverma.shared.ui.R as SharedR
 import com.ssverma.shared.domain.Result
 import com.ssverma.shared.domain.model.ImageShot
 import com.ssverma.shared.domain.model.MediaType
@@ -71,6 +76,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -111,7 +117,8 @@ class TvShowDetailsViewModel @AssistedInject constructor(
     private val removeAiringReminderUseCase: RemoveAiringReminderUseCase,
     val billingRepository: BillingRepository,
     val rewardManager: RewardManager,
-    val rewardedAdManager: RewardedAdManager
+    val rewardedAdManager: RewardedAdManager,
+    private val customPosterRepository: CustomPosterRepository
 ) : ViewModel() {
 
     @AssistedFactory
@@ -146,16 +153,29 @@ class TvShowDetailsViewModel @AssistedInject constructor(
     val reminderSnackbarEvent: StateFlow<String?> = _reminderSnackbarEvent.asStateFlow()
 
     private var pendingCommentParams: PostCommentParams? = null
+    private var pendingCustomPosterUrl: String? = null
 
-    fun dismissQuotaGate() {
-        _activeGateConfig.value = null
-        _isAdLoading.value = false
-        pendingCommentParams = null
-    }
+    val activeCustomPosterUrl: StateFlow<String?> = customPosterRepository
+        .observeCustomPosterUrl(mediaId = tvShowId, mediaType = MediaType.Tv)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = null
+        )
 
-    fun clearReminderSnackbarEvent() {
-        _reminderSnackbarEvent.value = null
-    }
+    val isCustomPosterUnlocked: StateFlow<Boolean> = combine(
+        billingRepository.isProActive,
+        rewardManager.isPassActive(CustomPosterPassKey)
+    ) { isPro, hasPass ->
+        isPro || hasPass
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = false
+    )
+
+    private val _isCustomPosterSheetVisible = MutableStateFlow(false)
+    val isCustomPosterSheetVisible: StateFlow<Boolean> = _isCustomPosterSheetVisible.asStateFlow()
 
     private val _isReminderSheetVisible = MutableStateFlow(false)
     val isReminderSheetVisible: StateFlow<Boolean> = _isReminderSheetVisible.asStateFlow()
@@ -168,6 +188,141 @@ class TvShowDetailsViewModel @AssistedInject constructor(
 
     val reminderNotificationMinute: StateFlow<Int> = appConfigRepository.reminderNotificationMinute
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), 0)
+
+    private val _selectedProviderForAction = MutableStateFlow<TvProviderActionPayload?>(null)
+    val selectedProviderForAction: StateFlow<TvProviderActionPayload?> =
+        _selectedProviderForAction.asStateFlow()
+
+    private val _uiState = MutableStateFlow<UiState<TvShowDetailsData, TvShowFailure>>(UiState.Idle)
+    val uiState: StateFlow<UiState<TvShowDetailsData, TvShowFailure>> = _uiState.asStateFlow()
+
+    private val _heatmapState =
+        MutableStateFlow<UiState<SeriesRatingHeatmap, TvSeasonFailure>>(UiState.Idle)
+    val heatmapState: StateFlow<UiState<SeriesRatingHeatmap, TvSeasonFailure>> =
+        _heatmapState.asStateFlow()
+
+    private val _isLoadingAllHeatmapSeasons = MutableStateFlow(false)
+    val isLoadingAllHeatmapSeasons: StateFlow<Boolean> =
+        _isLoadingAllHeatmapSeasons.asStateFlow()
+
+    private var heatmapJob: Job? = null
+
+    val watchedSeasons: StateFlow<Set<Int>> = traktSyncRepository
+        .getWatchedSeasonsFlow(tvShowId)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptySet()
+        )
+
+    val seasonWatchCounts: StateFlow<Map<Int, Int>> = traktSyncRepository
+        .getSeasonWatchCountsFlow(tvShowId)
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyMap()
+        )
+
+    val diaryEntries: StateFlow<List<DiaryEntry>> =
+        getDiaryEntriesUseCase.forMedia(tvShowId, MediaType.Tv).stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val imageShots: StateFlow<List<ImageShot>> = uiState
+        .map { (it as? UiState.Success)?.data?.imageShots ?: emptyList() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    val watchProviderRegion: StateFlow<String> = appConfigRepository.watchProviderRegion
+
+    val mediaReactions: StateFlow<MediaReactions> = getMediaReactionsUseCase(
+        mediaType = MediaType.Tv,
+        mediaId = tvShowId
+    ).stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = MediaReactions.empty(mediaType = MediaType.Tv, mediaId = tvShowId)
+    )
+
+    private val discussionTarget = DiscussionTarget.tvShow(tvShowId)
+
+    val discussions: StateFlow<List<Comment>> =
+        getDiscussionsUseCase(
+            target = discussionTarget,
+            limit = CommunityOptimizationConfig.DEFAULT_DISCUSSION_PREVIEW_LIMIT.toInt()
+        ).stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = emptyList()
+        )
+
+    init {
+        fetchTvShowDetails()
+    }
+
+    fun openCustomPosterPicker() {
+        _isCustomPosterSheetVisible.value = true
+    }
+
+    fun dismissCustomPosterPicker() {
+        _isCustomPosterSheetVisible.value = false
+    }
+
+    fun selectCustomPoster(posterUrl: String, showTitle: String) {
+        viewModelScope.launch {
+            val isAllowed = rewardManager.isFeatureAllowed(
+                key = CustomPosterPassKey,
+                isProActive = billingRepository.isProActive.value
+            )
+            if (isAllowed) {
+                customPosterRepository.setCustomPoster(
+                    mediaId = tvShowId,
+                    mediaType = MediaType.Tv,
+                    posterImageUrl = posterUrl
+                )
+                _isCustomPosterSheetVisible.value = false
+                _reminderSnackbarEvent.value = application.getString(
+                    SharedR.string.custom_poster_saved_snackbar,
+                    showTitle
+                )
+            } else {
+                pendingCustomPosterUrl = posterUrl
+                _isCustomPosterSheetVisible.value = false
+                _activeGateConfig.value = CustomPosterGateConfig
+                rewardedAdManager.loadAd()
+            }
+        }
+    }
+
+    fun resetCustomPoster(showTitle: String) {
+        viewModelScope.launch {
+            customPosterRepository.clearCustomPoster(
+                mediaId = tvShowId,
+                mediaType = MediaType.Tv
+            )
+            _isCustomPosterSheetVisible.value = false
+            _reminderSnackbarEvent.value = application.getString(
+                SharedR.string.custom_poster_reset_snackbar,
+                showTitle
+            )
+        }
+    }
+
+    fun dismissQuotaGate() {
+        _activeGateConfig.value = null
+        _isAdLoading.value = false
+        pendingCommentParams = null
+        pendingCustomPosterUrl = null
+    }
+
+    fun clearReminderSnackbarEvent() {
+        _reminderSnackbarEvent.value = null
+    }
 
     fun openReminderSheet() {
         _isReminderSheetVisible.value = true
@@ -289,6 +444,29 @@ class TvShowDetailsViewModel @AssistedInject constructor(
                         }
                     }
 
+                    CustomPosterGateConfig -> {
+                        rewardManager.grantTimedPass(
+                            key = CustomPosterPassKey,
+                            durationMs = PassDurations.DAILY_PASS_MS
+                        )
+                        _activeGateConfig.value = null
+                        val pendingUrl = pendingCustomPosterUrl
+                        pendingCustomPosterUrl = null
+                        if (!pendingUrl.isNullOrBlank()) {
+                            customPosterRepository.setCustomPoster(
+                                mediaId = tvShowId,
+                                mediaType = MediaType.Tv,
+                                posterImageUrl = pendingUrl
+                            )
+                            _reminderSnackbarEvent.value = application.getString(
+                                SharedR.string.custom_poster_saved_snackbar,
+                                tvShow.title
+                            )
+                        } else {
+                            _isCustomPosterSheetVisible.value = true
+                        }
+                    }
+
                     else -> {
                         _activeGateConfig.value = null
                     }
@@ -300,10 +478,6 @@ class TvShowDetailsViewModel @AssistedInject constructor(
     fun onWatchAdForReminderPass(activity: Activity, tvShow: TvShow) =
         onWatchAdForActiveGate(activity, tvShow)
 
-    private val _selectedProviderForAction = MutableStateFlow<TvProviderActionPayload?>(null)
-    val selectedProviderForAction: StateFlow<TvProviderActionPayload?> =
-        _selectedProviderForAction.asStateFlow()
-
     fun onProviderSelectedForAction(provider: ProviderInfo, category: String) {
         _selectedProviderForAction.value =
             TvProviderActionPayload(provider = provider, category = category)
@@ -313,81 +487,10 @@ class TvShowDetailsViewModel @AssistedInject constructor(
         _selectedProviderForAction.value = null
     }
 
-    private val _uiState = MutableStateFlow<UiState<TvShowDetailsData, TvShowFailure>>(UiState.Idle)
-    val uiState: StateFlow<UiState<TvShowDetailsData, TvShowFailure>> = _uiState.asStateFlow()
-
-    private val _heatmapState =
-        MutableStateFlow<UiState<SeriesRatingHeatmap, TvSeasonFailure>>(UiState.Idle)
-    val heatmapState: StateFlow<UiState<SeriesRatingHeatmap, TvSeasonFailure>> =
-        _heatmapState.asStateFlow()
-
-    private val _isLoadingAllHeatmapSeasons = MutableStateFlow(false)
-    val isLoadingAllHeatmapSeasons: StateFlow<Boolean> =
-        _isLoadingAllHeatmapSeasons.asStateFlow()
-
-    private var heatmapJob: Job? = null
-
-    val watchedSeasons: StateFlow<Set<Int>> = traktSyncRepository
-        .getWatchedSeasonsFlow(tvShowId)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptySet()
-        )
-
-    val seasonWatchCounts: StateFlow<Map<Int, Int>> = traktSyncRepository
-        .getSeasonWatchCountsFlow(tvShowId)
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyMap()
-        )
-
-    val diaryEntries: StateFlow<List<DiaryEntry>> =
-        getDiaryEntriesUseCase.forMedia(tvShowId, MediaType.Tv).stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
     fun saveDiaryEntry(entry: DiaryEntry) {
         viewModelScope.launch {
             saveDiaryEntryUseCase(entry)
         }
-    }
-
-    val imageShots: StateFlow<List<ImageShot>> = uiState
-        .map { (it as? UiState.Success)?.data?.imageShots ?: emptyList() }
-        .stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-    val watchProviderRegion: StateFlow<String> = appConfigRepository.watchProviderRegion
-
-    val mediaReactions: StateFlow<MediaReactions> = getMediaReactionsUseCase(
-        mediaType = MediaType.Tv,
-        mediaId = tvShowId
-    ).stateIn(
-        scope = viewModelScope,
-        started = SharingStarted.WhileSubscribed(5000),
-        initialValue = MediaReactions.empty(mediaType = MediaType.Tv, mediaId = tvShowId)
-    )
-
-    private val discussionTarget = DiscussionTarget.tvShow(tvShowId)
-
-    val discussions: StateFlow<List<Comment>> =
-        getDiscussionsUseCase(
-            target = discussionTarget,
-            limit = CommunityOptimizationConfig.DEFAULT_DISCUSSION_PREVIEW_LIMIT.toInt()
-        ).stateIn(
-            scope = viewModelScope,
-            started = SharingStarted.WhileSubscribed(5000),
-            initialValue = emptyList()
-        )
-
-    init {
-        fetchTvShowDetails()
     }
 
     fun fetchTvShowDetails() {

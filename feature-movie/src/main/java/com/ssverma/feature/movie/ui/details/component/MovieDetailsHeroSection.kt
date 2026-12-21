@@ -1,6 +1,5 @@
 package com.ssverma.feature.movie.ui.details.component
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
@@ -10,22 +9,17 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
-import com.ssverma.core.ui.foundation.Emphasize
-import com.ssverma.core.ui.theme.spacing
 import com.ssverma.feature.movie.R
 import com.ssverma.shared.domain.model.MediaType
-import com.ssverma.shared.domain.model.community.DiscussionNavArgs
 import com.ssverma.shared.domain.model.diary.DiaryEntry
 import com.ssverma.shared.domain.model.movie.Movie
 import com.ssverma.shared.domain.utils.DateUtils
 import com.ssverma.shared.ui.component.BackdropActionButton
 import com.ssverma.shared.ui.component.BackdropHeader
+import com.ssverma.shared.ui.component.DetailsPosterTitleRow
 import com.ssverma.shared.ui.component.Highlight
 import com.ssverma.shared.ui.component.Highlights
 import com.ssverma.shared.ui.component.media.ShowFeedbackArgs
@@ -46,6 +40,8 @@ fun LazyListScope.movieDetailsHeroSection(
     onReminderClick: () -> Unit,
     onOpenDiscussions: () -> Unit,
     onShare: () -> Unit,
+    onChangePoster: (() -> Unit)? = null,
+    activeCustomPosterUrl: String? = null,
     onShowFeedback: (ShowFeedbackArgs) -> Unit,
     modifier: Modifier = Modifier,
     isSideBySideRootDetail: Boolean = false
@@ -81,6 +77,7 @@ fun LazyListScope.movieDetailsHeroSection(
                     onLogToDiary = onOpenLogDialog,
                     onOpenDiscussions = onOpenDiscussions,
                     onShare = onShare,
+                    onChangePoster = onChangePoster,
                     onShowFeedback = onShowFeedback,
                     actionContent = { onClick ->
                         BackdropActionButton(
@@ -107,32 +104,13 @@ fun LazyListScope.movieDetailsHeroSection(
     }
 
     item(key = "movie_details_title", contentType = "movie_title") {
-        Text(
-            text = movie.title,
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = MaterialTheme.spacing.medium)
-                .padding(top = MaterialTheme.spacing.large)
+        DetailsPosterTitleRow(
+            title = movie.title,
+            tagline = movie.tagline,
+            defaultPosterUrl = movie.posterImageUrl,
+            activeCustomPosterUrl = activeCustomPosterUrl,
+            onPosterClick = onChangePoster
         )
-    }
-
-    movie.tagline?.let { tagline ->
-        item(key = "movie_details_tagline", contentType = "movie_tagline") {
-            Emphasize {
-                Text(
-                    text = tagline,
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = MaterialTheme.spacing.medium)
-                        .padding(top = MaterialTheme.spacing.extraSmall)
-                )
-            }
-        }
     }
 
     item(key = "movie_details_highlights", contentType = "movie_highlights") {

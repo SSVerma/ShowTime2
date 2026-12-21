@@ -1,6 +1,5 @@
 package com.ssverma.feature.tv.ui.details.component
 
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material.icons.Icons
@@ -10,14 +9,9 @@ import androidx.compose.material.icons.rounded.NotificationsNone
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.StarBorder
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import com.ssverma.core.ui.foundation.Emphasize
 import com.ssverma.feature.tv.R
 import com.ssverma.shared.domain.model.MediaType
 import com.ssverma.shared.domain.model.community.DiscussionNavArgs
@@ -25,6 +19,7 @@ import com.ssverma.shared.domain.model.diary.DiaryEntry
 import com.ssverma.shared.domain.model.tv.TvShow
 import com.ssverma.shared.ui.component.BackdropActionButton
 import com.ssverma.shared.ui.component.BackdropHeader
+import com.ssverma.shared.ui.component.DetailsPosterTitleRow
 import com.ssverma.shared.ui.component.Highlight
 import com.ssverma.shared.ui.component.Highlights
 import com.ssverma.shared.ui.component.media.ShowFeedbackArgs
@@ -45,6 +40,8 @@ fun LazyListScope.tvShowDetailsHeroSection(
     onReminderClick: () -> Unit,
     onOpenDiscussions: (DiscussionNavArgs) -> Unit,
     onShare: () -> Unit,
+    onChangePoster: (() -> Unit)? = null,
+    activeCustomPosterUrl: String? = null,
     onShowFeedback: (ShowFeedbackArgs) -> Unit,
     isSideBySideRootDetail: Boolean = false
 ) {
@@ -89,6 +86,7 @@ fun LazyListScope.tvShowDetailsHeroSection(
                         )
                     },
                     onShare = onShare,
+                    onChangePoster = onChangePoster,
                     onShowFeedback = onShowFeedback,
                     actionContent = { onClick ->
                         BackdropActionButton(
@@ -112,32 +110,13 @@ fun LazyListScope.tvShowDetailsHeroSection(
     }
 
     item(key = "tv_title", contentType = "title") {
-        Text(
-            text = tvShow.title,
-            style = MaterialTheme.typography.headlineSmall,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 24.dp)
+        DetailsPosterTitleRow(
+            title = tvShow.title,
+            tagline = tvShow.tagline,
+            defaultPosterUrl = tvShow.posterImageUrl,
+            activeCustomPosterUrl = activeCustomPosterUrl,
+            onPosterClick = onChangePoster
         )
-    }
-
-    tvShow.tagline?.let { tagline ->
-        item(key = "tv_tagline", contentType = "tagline") {
-            Emphasize {
-                Text(
-                    text = tagline,
-                    style = MaterialTheme.typography.labelSmall,
-                    textAlign = TextAlign.Center,
-                    fontStyle = FontStyle.Italic,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp)
-                        .padding(top = 4.dp)
-                )
-            }
-        }
     }
 
     item(key = "tv_highlights", contentType = "highlights") {

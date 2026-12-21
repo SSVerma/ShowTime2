@@ -10,12 +10,14 @@ import com.ssverma.shared.data.debug.DebugProOverrideProvider
 import com.ssverma.shared.data.repository.AffiliateRepositoryImpl
 import com.ssverma.shared.data.repository.AppUpdateRepositoryImpl
 import com.ssverma.shared.data.repository.BackupRepositoryImpl
+import com.ssverma.shared.data.repository.CustomPosterRepositoryImpl
 import com.ssverma.shared.data.repository.DefaultAppConfigRepository
 import com.ssverma.shared.data.repository.DefaultDiaryRepository
 import com.ssverma.shared.data.repository.LibraryRepositoryImpl
 import com.ssverma.shared.domain.repository.AffiliateRepository
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.domain.repository.AppUpdateRepository
+import com.ssverma.shared.domain.repository.CustomPosterRepository
 import com.ssverma.shared.domain.repository.DiaryRepository
 import com.ssverma.shared.domain.repository.LibraryRepository
 import dagger.Binds
@@ -71,6 +73,12 @@ abstract class AppConfigBindingModule {
     abstract fun bindProOverrideProvider(
         provider: DebugProOverrideProvider
     ): ProOverrideProvider
+
+    @Singleton
+    @Binds
+    abstract fun bindCustomPosterRepository(
+        repository: CustomPosterRepositoryImpl
+    ): CustomPosterRepository
 }
 
 @Module
