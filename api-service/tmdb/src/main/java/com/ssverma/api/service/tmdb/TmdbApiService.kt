@@ -13,6 +13,7 @@ import com.ssverma.api.service.tmdb.response.MediaStatsPayload
 import com.ssverma.api.service.tmdb.response.PagedPayload
 import com.ssverma.api.service.tmdb.response.RemoteCollectionDetails
 import com.ssverma.api.service.tmdb.response.RemoteCompany
+import com.ssverma.api.service.tmdb.response.RemoteFindByExternalIdResponse
 import com.ssverma.api.service.tmdb.response.RemoteImageShot
 import com.ssverma.api.service.tmdb.response.RemoteKeyword
 import com.ssverma.api.service.tmdb.response.RemoteLanguage
@@ -179,6 +180,24 @@ interface TmdbApiService {
     suspend fun multiSearch(
         @Query("query") query: String
     ): TmdbApiResponse<PagedPayload<RemoteMultiSearchSuggestion>>
+
+    @GET("3/search/movie")
+    suspend fun searchMovies(
+        @Query("query") query: String,
+        @Query("year") year: Int? = null
+    ): TmdbApiResponse<PagedPayload<RemoteMovie>>
+
+    @GET("3/search/tv")
+    suspend fun searchTvShows(
+        @Query("query") query: String,
+        @Query("first_air_date_year") firstAirDateYear: Int? = null
+    ): TmdbApiResponse<PagedPayload<RemoteTvShow>>
+
+    @GET("3/find/{externalId}")
+    suspend fun findByExternalId(
+        @Path("externalId") externalId: String,
+        @Query("external_source") externalSource: String = "imdb_id"
+    ): TmdbApiResponse<RemoteFindByExternalIdResponse>
 
     @GET("3/search/keyword")
     suspend fun searchKeywords(

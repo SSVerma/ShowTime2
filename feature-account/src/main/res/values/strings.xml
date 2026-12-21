@@ -200,4 +200,49 @@
     <string name="four_favorites_picker_empty_cta">Got it</string>
     <string name="four_favorites_clear_slot">Clear Slot</string>
     <string name="four_favorites_pinned_badge">Slot %1$d</string>
+
+    <!-- Letterboxd & IMDb CSV Library Importer -->
+    <string name="library_import_setting_title">Import Library</string>
+    <string name="library_import_setting_desc">Letterboxd &amp; IMDb CSV exports</string>
+    <string name="library_import_title">Import Library</string>
+    <string name="library_import_subtitle">Bring your Letterboxd or IMDb history to ShowTime</string>
+    <string name="library_import_close_cd">Close import sheet</string>
+    <string name="library_import_letterboxd_title">Letterboxd CSV</string>
+    <string name="library_import_letterboxd_files">diary.csv, ratings.csv, watched.csv, watchlist.csv</string>
+    <string name="library_import_imdb_title">IMDb CSV</string>
+    <string name="library_import_imdb_files">ratings.csv, watchlist.csv, or exported list CSV</string>
+    <string name="library_import_privacy_note">Parsed locally on your device. Only titles are looked up on TMDB to match posters and IDs.</string>
+    <string name="library_import_choose_file">Choose CSV File</string>
+    <string name="library_import_choose_another">Choose Another File</string>
+    <string name="library_import_detected_titles">Titles detected</string>
+    <string name="library_import_target_diary">Ratings &amp; diary logs</string>
+    <string name="library_import_target_watchlist">Watchlist items</string>
+    <string name="library_import_skipped_rows">Skipped invalid rows</string>
+    <plurals name="library_import_start_action">
+        <item quantity="one">Import %1$d Title</item>
+        <item quantity="other">Import %1$d Titles</item>
+    </plurals>
+    <string name="library_import_progress_counter">Matching %1$d of %2$d</string>
+    <string name="library_import_matching_title">Matching title on TMDB…</string>
+    <string name="library_import_progress_stats">%1$d matched • %2$d unmatched</string>
+    <string name="library_import_complete_title">Import Complete</string>
+    <string name="library_import_result_history">Added to Watch History</string>
+    <string name="library_import_result_watchlist">Added to Watchlist</string>
+    <string name="library_import_result_diary">Added to Cinema Diary</string>
+    <string name="library_import_result_existing">Already in Library</string>
+    <string name="library_import_result_unmatched">Unmatched titles</string>
+    <string name="library_import_view_unmatched">View unmatched titles</string>
+    <string name="library_import_done">Done</string>
+    <string name="library_import_another">Import Another File</string>
+    <string name="library_import_error_unreadable">Could not read the selected file. Please try again.</string>
+    <string name="library_import_error_too_large">File is larger than 5 MB. Please export a smaller CSV file.</string>
+    <string name="library_import_error_empty">This CSV file contains no valid rows to import.</string>
+    <string name="library_import_error_format">Unsupported CSV format. Please pick an official Letterboxd or IMDb export.</string>
+    <string name="library_import_source_letterboxd_diary">Letterboxd Diary</string>
+    <string name="library_import_source_letterboxd_ratings">Letterboxd Ratings</string>
+    <string name="library_import_source_letterboxd_watched">Letterboxd Watched</string>
+    <string name="library_import_source_letterboxd_watchlist">Letterboxd Watchlist</string>
+    <string name="library_import_source_imdb_ratings">IMDb Ratings</string>
+    <string name="library_import_source_imdb_watchlist">IMDb Watchlist</string>
+    <string name="library_import_source_imdb_list">IMDb List</string>
 </resources>

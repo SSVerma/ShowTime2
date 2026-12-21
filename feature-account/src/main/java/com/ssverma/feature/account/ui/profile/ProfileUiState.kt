@@ -40,6 +40,7 @@ data class ProfileScreenState(
     val userSeededGenres: Set<Int> = emptySet(),
     val isPreferredGenresSheetVisible: Boolean = false,
     val isWidgetsSheetVisible: Boolean = false,
+    val isLibraryImportSheetVisible: Boolean = false,
     val isReleaseRadarEnabled: Boolean = true,
     val isReleaseRadarRemoteEnabled: Boolean = true,
     val googleUser: GoogleUser? = null,

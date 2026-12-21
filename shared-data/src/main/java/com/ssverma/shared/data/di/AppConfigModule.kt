@@ -13,12 +13,14 @@ import com.ssverma.shared.data.repository.BackupRepositoryImpl
 import com.ssverma.shared.data.repository.CustomPosterRepositoryImpl
 import com.ssverma.shared.data.repository.DefaultAppConfigRepository
 import com.ssverma.shared.data.repository.DefaultDiaryRepository
+import com.ssverma.shared.data.repository.LibraryImportRepositoryImpl
 import com.ssverma.shared.data.repository.LibraryRepositoryImpl
 import com.ssverma.shared.domain.repository.AffiliateRepository
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.domain.repository.AppUpdateRepository
 import com.ssverma.shared.domain.repository.CustomPosterRepository
 import com.ssverma.shared.domain.repository.DiaryRepository
+import com.ssverma.shared.domain.repository.LibraryImportRepository
 import com.ssverma.shared.domain.repository.LibraryRepository
 import dagger.Binds
 import dagger.Module
@@ -79,6 +81,12 @@ abstract class AppConfigBindingModule {
     abstract fun bindCustomPosterRepository(
         repository: CustomPosterRepositoryImpl
     ): CustomPosterRepository
+
+    @Singleton
+    @Binds
+    abstract fun bindLibraryImportRepository(
+        repository: LibraryImportRepositoryImpl
+    ): LibraryImportRepository
 }
 
 @Module

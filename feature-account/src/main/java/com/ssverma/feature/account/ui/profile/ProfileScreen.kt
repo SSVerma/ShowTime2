@@ -45,6 +45,7 @@ import com.ssverma.feature.account.BuildConfig
 import com.ssverma.feature.account.R
 import com.ssverma.feature.account.domain.model.Profile
 import com.ssverma.feature.account.ui.debug.DeveloperPanelBottomSheet
+import com.ssverma.feature.account.ui.importer.LibraryImportBottomSheet
 import com.ssverma.feature.account.ui.profile.component.FourFavoritesPickerBottomSheet
 import com.ssverma.feature.account.ui.profile.component.FourFavoritesShowcase
 import com.ssverma.feature.account.ui.profile.component.GoogleSignInPromptCard
@@ -124,6 +125,7 @@ fun ProfileScreen(
                     isMockTraktEnabled = uiState.isMockTraktEnabled,
                     onUpgradeClick = { viewModel.openPaywall() },
                     onOpenBackup = onOpenBackup,
+                    onOpenLibraryImport = viewModel::openLibraryImportSheet,
                     onOpenTheme = { viewModel.openThemeSheet() },
                     onOpenLocalization = { viewModel.openLocalizationSheet() },
                     onOpenStreamingSubscriptions = { viewModel.openStreamingSubscriptionsSheet() },
@@ -223,6 +225,13 @@ fun ProfileScreen(
             )
         }
 
+        // Letterboxd & IMDb CSV Library Importer Bottom Sheet
+        if (uiState.isLibraryImportSheetVisible) {
+            LibraryImportBottomSheet(
+                onDismissRequest = viewModel::closeLibraryImportSheet
+            )
+        }
+
         // Pro Paywall Bottom Sheet
         if (uiState.isPaywallVisible) {
             ProPaywallBottomSheet(
@@ -293,6 +302,7 @@ private fun ProfileContent(
     isMockTraktEnabled: Boolean,
     onUpgradeClick: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenLibraryImport: () -> Unit,
     onOpenTheme: () -> Unit,
     onOpenLocalization: () -> Unit,
     onOpenStreamingSubscriptions: () -> Unit,
@@ -388,6 +398,7 @@ private fun ProfileContent(
             backupStatus = backupStatus,
             lastBackupMetadata = lastBackupMetadata,
             onOpenBackup = onOpenBackup,
+            onOpenLibraryImport = onOpenLibraryImport,
             onOpenTheme = onOpenTheme,
             onOpenLocalization = onOpenLocalization,
             onOpenStreamingSubscriptions = onOpenStreamingSubscriptions,

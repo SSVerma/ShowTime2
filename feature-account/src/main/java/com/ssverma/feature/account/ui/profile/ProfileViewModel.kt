@@ -663,6 +663,14 @@ class ProfileViewModel @Inject constructor(
         }
     }
 
+    fun openLibraryImportSheet() {
+        _uiState.update { state -> state.copy(isLibraryImportSheetVisible = true) }
+    }
+
+    fun closeLibraryImportSheet() {
+        _uiState.update { state -> state.copy(isLibraryImportSheetVisible = false) }
+    }
+
     private data class FourFavoritesUiPayload(
         val slots: List<FourFavoritesSlotItem>,
         val candidates: List<SavedMediaItem>

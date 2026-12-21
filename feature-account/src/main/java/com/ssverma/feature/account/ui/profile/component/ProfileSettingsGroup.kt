@@ -15,6 +15,7 @@ import androidx.compose.material.icons.rounded.MovieFilter
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.UploadFile
 import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -50,6 +51,7 @@ fun SettingsNavGroup(
     backupStatus: BackupStatus,
     lastBackupMetadata: BackupMetadata?,
     onOpenBackup: () -> Unit,
+    onOpenLibraryImport: () -> Unit,
     onOpenTheme: () -> Unit,
     onOpenLocalization: () -> Unit,
     onOpenStreamingSubscriptions: () -> Unit,
@@ -95,6 +97,13 @@ fun SettingsNavGroup(
             subtitle = backupSubtitle,
             icon = Icons.Rounded.CloudSync,
             onClick = onOpenBackup
+        )
+
+        SettingsNavTile(
+            title = stringResource(R.string.library_import_setting_title),
+            subtitle = stringResource(R.string.library_import_setting_desc),
+            icon = Icons.Rounded.UploadFile,
+            onClick = onOpenLibraryImport
         )
 
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
