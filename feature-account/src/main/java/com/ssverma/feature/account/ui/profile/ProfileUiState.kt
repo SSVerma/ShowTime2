@@ -14,6 +14,9 @@ import com.ssverma.shared.domain.model.AppTheme
 import com.ssverma.shared.domain.model.Language
 import com.ssverma.shared.domain.model.WatchProviderRegion
 import com.ssverma.shared.domain.model.auth.TraktAuthState
+import com.ssverma.shared.domain.model.library.FourFavoritesDefaults
+import com.ssverma.shared.domain.model.library.FourFavoritesSlotItem
+import com.ssverma.shared.domain.model.library.SavedMediaItem
 
 @Immutable
 data class ProfileScreenState(
@@ -52,6 +55,9 @@ data class ProfileScreenState(
     val isMockTraktEnabled: Boolean = false,
     val customTraktClientId: String = "",
     val isAdsDisabled: Boolean = false,
+    val fourFavoritesSlots: List<FourFavoritesSlotItem> = FourFavoritesDefaults.emptySlots(),
+    val favoriteCandidates: List<SavedMediaItem> = emptyList(),
+    val activeFourFavoriteSlot: Int? = null,
     val paywallErrorMessage: UiText? = null,
     val message: UiText? = null
 )

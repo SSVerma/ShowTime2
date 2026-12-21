@@ -19,17 +19,22 @@ import com.ssverma.shared.data.debug.DebugConfigManager
 import com.ssverma.shared.domain.auth.TmdbAuthProvider
 import com.ssverma.shared.domain.auth.TraktAuthProvider
 import com.ssverma.shared.domain.model.AppTheme
+import com.ssverma.shared.domain.model.MediaType
 import com.ssverma.shared.domain.model.auth.AuthState
 import com.ssverma.shared.domain.model.auth.TraktAuthState
+import com.ssverma.shared.domain.model.library.SavedMediaItem
 import com.ssverma.shared.domain.model.release.ReleaseRadarConfig
+import com.ssverma.shared.domain.repository.LibraryRepository
 import com.ssverma.shared.testing.fakes.FakeAppConfigRepository
 import com.ssverma.shared.testing.fakes.FakeBackupRepository
+import com.ssverma.shared.testing.fakes.FakeConfigurationRepository
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.Before
 import org.junit.Rule
@@ -45,10 +50,10 @@ class ProfileViewModelTest {
     private val fakeBackupRepository = FakeBackupRepository()
     private val fakeAppConfigRepository = FakeAppConfigRepository(initialTheme = AppTheme.System)
     private val fakeAppConfigProvider = FakeAppConfigProvider()
-    private val fakeConfigurationRepository =
-        com.ssverma.shared.testing.fakes.FakeConfigurationRepository()
+    private val fakeConfigurationRepository = FakeConfigurationRepository()
 
     private val mockAccountRepository: AccountRepository = mockk(relaxed = true)
+    private val mockLibraryRepository: LibraryRepository = mockk(relaxed = true)
     private val mockTmdbAuthProvider: TmdbAuthProvider = mockk(relaxed = true)
     private val mockTraktAuthProvider: TraktAuthProvider = mockk(relaxed = true)
     private val mockDebugConfigManager: DebugConfigManager = mockk(relaxed = true)
@@ -56,6 +61,7 @@ class ProfileViewModelTest {
 
     private val authFlow = MutableSharedFlow<AuthState>(replay = 1)
     private val traktAuthFlow = MutableStateFlow<TraktAuthState>(TraktAuthState.Disconnected)
+    private val favoritesFlow = MutableStateFlow<List<SavedMediaItem>>(emptyList())
 
     private lateinit var viewModel: ProfileViewModel
 
@@ -68,6 +74,7 @@ class ProfileViewModelTest {
         every { mockDebugConfigManager.isMockTraktEnabled } returns MutableStateFlow(true)
         every { mockDebugConfigManager.customTraktClientId } returns MutableStateFlow("")
         every { mockDebugConfigManager.isAdsDisabled } returns MutableStateFlow(false)
+        every { mockLibraryRepository.getAllFavorites() } returns favoritesFlow
 
         viewModel = ProfileViewModel(
             accountRepository = mockAccountRepository,
@@ -76,6 +83,7 @@ class ProfileViewModelTest {
             backupRepository = fakeBackupRepository,
             appConfigRepository = fakeAppConfigRepository,
             configurationRepository = fakeConfigurationRepository,
+            libraryRepository = mockLibraryRepository,
             appConfigProvider = fakeAppConfigProvider,
             traktAuthProvider = mockTraktAuthProvider,
             debugConfigManager = mockDebugConfigManager,
@@ -371,5 +379,57 @@ class ProfileViewModelTest {
     fun `userSeededGenres reflects repository updates`() = runTest {
         fakeAppConfigRepository.updateSeededGenres(setOf(28, 12, 878))
         assertThat(viewModel.uiState.value.userSeededGenres).containsExactly(28, 12, 878)
+    }
+
+    @Test
+    fun `fourFavorites pins replaces deduplicates and clears slots reactively`() = runTest {
+        val inception = SavedMediaItem(
+            mediaId = 27205,
+            mediaType = MediaType.Movie,
+            title = "Inception",
+            posterImageUrl = "https://image.tmdb.org/t/p/w500/custom_inception.jpg",
+            backdropImageUrl = "",
+            voteAvg = 8.4f,
+            releaseDate = "2010-07-16",
+            addedAt = 100L
+        )
+        val breakingBad = SavedMediaItem(
+            mediaId = 1396,
+            mediaType = MediaType.Tv,
+            title = "Breaking Bad",
+            posterImageUrl = "https://image.tmdb.org/t/p/w500/bb.jpg",
+            backdropImageUrl = "",
+            voteAvg = 8.9f,
+            releaseDate = "2008-01-20",
+            addedAt = 200L
+        )
+        favoritesFlow.value = listOf(inception, breakingBad)
+
+        viewModel.openFourFavoritePicker(slotIndex = 0)
+        viewModel.pinFourFavorite(inception)
+
+        assertThat(viewModel.uiState.value.activeFourFavoriteSlot).isNull()
+        val pinnedState = viewModel.uiState.first { state ->
+            state.fourFavoritesSlots[0].media == inception
+        }
+        assertThat(pinnedState.fourFavoritesSlots[0].media).isEqualTo(inception)
+
+        // Pinning Inception to slot 2 moves it out of slot 0 (no duplicate pins)
+        viewModel.openFourFavoritePicker(slotIndex = 2)
+        viewModel.pinFourFavorite(inception)
+
+        val movedState = viewModel.uiState.first { state ->
+            state.fourFavoritesSlots[0].media == null &&
+                    state.fourFavoritesSlots[2].media == inception
+        }
+        assertThat(movedState.fourFavoritesSlots[0].media).isNull()
+        assertThat(movedState.fourFavoritesSlots[2].media).isEqualTo(inception)
+
+        // Clear slot 2
+        viewModel.clearFourFavoriteSlot(slotIndex = 2)
+        val clearedState = viewModel.uiState.first { state ->
+            state.fourFavoritesSlots[2].media == null
+        }
+        assertThat(clearedState.fourFavoritesSlots[2].media).isNull()
     }
 }

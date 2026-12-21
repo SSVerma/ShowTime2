@@ -21,13 +21,21 @@ import com.ssverma.shared.domain.auth.TmdbAuthProvider
 import com.ssverma.shared.domain.auth.TraktAuthProvider
 import com.ssverma.shared.domain.model.AppTheme
 import com.ssverma.shared.domain.model.auth.AuthState
+import com.ssverma.shared.domain.model.library.FourFavoritesDefaults
+import com.ssverma.shared.domain.model.library.FourFavoritesSlotItem
+import com.ssverma.shared.domain.model.library.PinnedFavoriteRef
+import com.ssverma.shared.domain.model.library.SavedMediaItem
 import com.ssverma.shared.domain.model.release.ReleaseRadarConfig
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.domain.repository.ConfigurationRepository
+import com.ssverma.shared.domain.repository.LibraryRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Optional
@@ -41,6 +49,7 @@ class ProfileViewModel @Inject constructor(
     private val backupRepository: BackupRepository,
     private val appConfigRepository: AppConfigRepository,
     private val configurationRepository: ConfigurationRepository,
+    private val libraryRepository: LibraryRepository,
     private val appConfigProvider: AppConfigProvider,
     private val traktAuthProvider: TraktAuthProvider,
     private val debugConfigManager: DebugConfigManager,
@@ -52,6 +61,8 @@ class ProfileViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(ProfileScreenState())
     val uiState = _uiState.asStateFlow()
+
+    private var currentPinnedRefs: List<PinnedFavoriteRef> = emptyList()
 
     init {
         val isPaywallEnabledRemotely = appConfigProvider.getBoolean(
@@ -207,6 +218,32 @@ class ProfileViewModel @Inject constructor(
             appConfigRepository.userSeededGenres.collectLatest { genres ->
                 _uiState.update { it.copy(userSeededGenres = genres) }
             }
+        }
+
+        viewModelScope.launch {
+            combine(
+                appConfigRepository.fourFavorites,
+                libraryRepository.getAllFavorites()
+            ) { pinnedRefs, favorites ->
+                currentPinnedRefs = pinnedRefs
+                val slots = FourFavoritesDefaults.resolveSlots(
+                    pinnedRefs = pinnedRefs,
+                    allFavorites = favorites
+                )
+                FourFavoritesUiPayload(
+                    slots = slots,
+                    candidates = favorites
+                )
+            }
+                .flowOn(Dispatchers.Default)
+                .collectLatest { payload ->
+                    _uiState.update { state ->
+                        state.copy(
+                            fourFavoritesSlots = payload.slots,
+                            favoriteCandidates = payload.candidates
+                        )
+                    }
+                }
         }
 
         viewModelScope.launch {
@@ -585,4 +622,49 @@ class ProfileViewModel @Inject constructor(
     fun clearMessage() {
         _uiState.update { it.copy(message = null) }
     }
+
+    fun openFourFavoritePicker(slotIndex: Int) {
+        if (slotIndex !in 0 until FourFavoritesDefaults.MaxSlots) return
+        _uiState.update { state -> state.copy(activeFourFavoriteSlot = slotIndex) }
+    }
+
+    fun dismissFourFavoritePicker() {
+        _uiState.update { state -> state.copy(activeFourFavoriteSlot = null) }
+    }
+
+    fun pinFourFavorite(mediaItem: SavedMediaItem) {
+        val targetSlot = _uiState.value.activeFourFavoriteSlot ?: return
+        viewModelScope.launch {
+            val remainingRefs = currentPinnedRefs.filterNot { ref ->
+                ref.slotIndex == targetSlot ||
+                        (ref.mediaId == mediaItem.mediaId && ref.mediaType == mediaItem.mediaType)
+            }
+            val updatedRefs = remainingRefs + PinnedFavoriteRef(
+                mediaId = mediaItem.mediaId,
+                mediaType = mediaItem.mediaType,
+                slotIndex = targetSlot
+            )
+            appConfigRepository.updateFourFavorites(refs = updatedRefs)
+            _uiState.update { state -> state.copy(activeFourFavoriteSlot = null) }
+        }
+    }
+
+    fun clearFourFavoriteSlot(slotIndex: Int) {
+        viewModelScope.launch {
+            val updatedRefs = currentPinnedRefs.filterNot { ref -> ref.slotIndex == slotIndex }
+            appConfigRepository.updateFourFavorites(refs = updatedRefs)
+            _uiState.update { state -> state.copy(activeFourFavoriteSlot = null) }
+        }
+    }
+
+    fun notifyFourFavoritesShareFailed() {
+        _uiState.update { state ->
+            state.copy(message = UiText.StaticText(R.string.four_favorites_share_failed))
+        }
+    }
+
+    private data class FourFavoritesUiPayload(
+        val slots: List<FourFavoritesSlotItem>,
+        val candidates: List<SavedMediaItem>
+    )
 }

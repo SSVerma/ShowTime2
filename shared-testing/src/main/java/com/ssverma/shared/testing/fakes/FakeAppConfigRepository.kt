@@ -1,6 +1,7 @@
 package com.ssverma.shared.testing.fakes
 
 import com.ssverma.shared.domain.model.AppTheme
+import com.ssverma.shared.domain.model.library.PinnedFavoriteRef
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -174,7 +175,14 @@ class FakeAppConfigRepository(
     private val _userSeededGenres = MutableStateFlow<Set<Int>>(emptySet())
     override val userSeededGenres: Flow<Set<Int>> = _userSeededGenres.asStateFlow()
 
+    private val _fourFavorites = MutableStateFlow<List<PinnedFavoriteRef>>(emptyList())
+    override val fourFavorites: Flow<List<PinnedFavoriteRef>> = _fourFavorites.asStateFlow()
+
     override suspend fun updateSeededGenres(genreIds: Set<Int>) {
         _userSeededGenres.value = genreIds
+    }
+
+    override suspend fun updateFourFavorites(refs: List<PinnedFavoriteRef>) {
+        _fourFavorites.value = refs
     }
 }

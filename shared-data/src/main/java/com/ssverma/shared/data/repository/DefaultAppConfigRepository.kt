@@ -9,9 +9,9 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import com.ssverma.core.ccm.AppConfigProvider
 import com.ssverma.core.storage.keyvalue.KeyValueStorage
 import com.ssverma.core.storage.keyvalue.observe
-import com.ssverma.core.storage.keyvalue.read
 import com.ssverma.core.storage.keyvalue.write
 import com.ssverma.shared.domain.model.AppTheme
+import com.ssverma.shared.domain.model.library.PinnedFavoriteRef
 import com.ssverma.shared.domain.model.release.ReleaseRadarConfig
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.domain.utils.ReminderTimeCalculator
@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import java.util.Locale
@@ -38,6 +39,12 @@ class DefaultAppConfigRepository @Inject constructor(
 ) : AppConfigRepository {
 
     private val coroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    override val fourFavorites: Flow<List<PinnedFavoriteRef>> =
+        keyValueStorage.observe(FourFavoritesJsonKey, "")
+            .map { rawJson -> FourFavoritesJsonCodec.decode(rawJson) }
+            .distinctUntilChanged()
+            .flowOn(Dispatchers.Default)
 
     override val appTheme: Flow<AppTheme>
         get() = keyValueStorage.observe(AppThemeKey, AppTheme.System.name).map {
@@ -252,8 +259,15 @@ class DefaultAppConfigRepository @Inject constructor(
         keyValueStorage.write(UserSeededGenresKey, raw)
     }
 
+    override suspend fun updateFourFavorites(refs: List<PinnedFavoriteRef>) {
+        keyValueStorage.write(FourFavoritesJsonKey, FourFavoritesJsonCodec.encode(refs))
+    }
+
     companion object {
         const val DEFAULT_WHATS_NEW_CAMPAIGN_ID = "2.0.0"
+
+        private val FourFavoritesJsonKey =
+            stringPreferencesKey("four_favorites_json")
 
         private val HasCompletedOnboardingKey =
             booleanPreferencesKey("has_completed_onboarding")

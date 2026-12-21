@@ -1,6 +1,7 @@
 package com.ssverma.shared.domain.repository
 
 import com.ssverma.shared.domain.model.AppTheme
+import com.ssverma.shared.domain.model.library.PinnedFavoriteRef
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.StateFlow
 
@@ -23,6 +24,8 @@ interface AppConfigRepository {
 
     val isNotificationsEnabled: Flow<Boolean>
 
+    val isReleaseRadarEnabled: Flow<Boolean>
+
     val userStreamingSubscriptions: Flow<Set<Int>>
 
     val reminderNotificationHour: Flow<Int>
@@ -30,6 +33,36 @@ interface AppConfigRepository {
     val reminderNotificationMinute: Flow<Int>
 
     val reminderLeadDays: Flow<Int>
+
+    /** Epoch millis when the notification permission shelf was last dismissed by the user. */
+    val notificationShelfLastDismissedMs: Flow<Long>
+
+    /** Features that the user has tapped/explored, used to dynamically dismiss NEW badges. */
+    val acknowledgedFeatures: Flow<Set<String>>
+
+    /** Highest app versionCode the user has launched/seen, used for What's New & onboarding gating. */
+    val lastSeenVersionCode: Flow<Int>
+
+    /** Campaign ID of the What's New tour the user has completed (e.g. "2.0.0"). */
+    val lastSeenWhatsNewCampaign: Flow<String>
+
+    /** Remote kill-switch for What's New tour. */
+    val isWhatsNewEnabled: Flow<Boolean>
+
+    /** Current active campaign ID from Remote Config (defaults to "2.0.0"). */
+    val whatsNewCampaignId: Flow<String>
+
+    /** Optional filter for active features in the tour (comma-separated feature IDs). */
+    val whatsNewFeatureFilter: Flow<String>
+
+    /** Whether the user has completed or skipped the first-install onboarding journey. */
+    val hasCompletedOnboarding: Flow<Boolean>
+
+    /** Genre IDs selected by the user during onboarding to seed personalized recommendations. */
+    val userSeededGenres: Flow<Set<Int>>
+
+    /** Pinned Top 4 All-Time Favorites displayed on the user's Profile showcase. */
+    val fourFavorites: Flow<List<PinnedFavoriteRef>>
 
     suspend fun updateAppTheme(theme: AppTheme)
 
@@ -51,56 +84,30 @@ interface AppConfigRepository {
 
     suspend fun updateNotificationsEnabled(enabled: Boolean)
 
-    val isReleaseRadarEnabled: Flow<Boolean>
-
     suspend fun updateReleaseRadarEnabled(enabled: Boolean)
 
     suspend fun updateReminderNotificationTime(hour: Int, minute: Int)
 
     suspend fun updateReminderLeadDays(leadDays: Int)
 
-    /** Epoch millis when the notification permission shelf was last dismissed by the user. */
-    val notificationShelfLastDismissedMs: Flow<Long>
-
     /** Record the current time as the last dismissal of the notification permission shelf. */
     suspend fun dismissNotificationShelf()
-
-    /** Features that the user has tapped/explored, used to dynamically dismiss NEW badges. */
-    val acknowledgedFeatures: Flow<Set<String>>
 
     /** Mark a feature as acknowledged by the user. */
     suspend fun acknowledgeFeature(featureId: String)
 
-    /** Highest app versionCode the user has launched/seen, used for What's New & onboarding gating. */
-    val lastSeenVersionCode: Flow<Int>
-
     /** Update the highest seen versionCode. */
     suspend fun updateLastSeenVersionCode(versionCode: Int)
-
-    /** Campaign ID of the What's New tour the user has completed (e.g. "2.0.0"). */
-    val lastSeenWhatsNewCampaign: Flow<String>
 
     /** Update the completed What's New campaign ID. */
     suspend fun updateLastSeenWhatsNewCampaign(campaignId: String)
 
-    /** Remote kill-switch for What's New tour. */
-    val isWhatsNewEnabled: Flow<Boolean>
-
-    /** Current active campaign ID from Remote Config (defaults to "2.0.0"). */
-    val whatsNewCampaignId: Flow<String>
-
-    /** Optional filter for active features in the tour (comma-separated feature IDs). */
-    val whatsNewFeatureFilter: Flow<String>
-
-    /** Whether the user has completed or skipped the first-install onboarding journey. */
-    val hasCompletedOnboarding: Flow<Boolean>
-
     /** Update the onboarding completion status. */
     suspend fun updateHasCompletedOnboarding(completed: Boolean)
 
-    /** Genre IDs selected by the user during onboarding to seed personalized recommendations. */
-    val userSeededGenres: Flow<Set<Int>>
-
     /** Save seeded genre IDs chosen by the user. */
     suspend fun updateSeededGenres(genreIds: Set<Int>)
+
+    /** Persist the ordered list of pinned Top 4 All-Time Favorites. */
+    suspend fun updateFourFavorites(refs: List<PinnedFavoriteRef>)
 }

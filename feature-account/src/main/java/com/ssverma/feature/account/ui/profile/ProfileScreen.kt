@@ -45,6 +45,8 @@ import com.ssverma.feature.account.BuildConfig
 import com.ssverma.feature.account.R
 import com.ssverma.feature.account.domain.model.Profile
 import com.ssverma.feature.account.ui.debug.DeveloperPanelBottomSheet
+import com.ssverma.feature.account.ui.profile.component.FourFavoritesPickerBottomSheet
+import com.ssverma.feature.account.ui.profile.component.FourFavoritesShowcase
 import com.ssverma.feature.account.ui.profile.component.GoogleSignInPromptCard
 import com.ssverma.feature.account.ui.profile.component.PreferredGenresBottomSheet
 import com.ssverma.feature.account.ui.profile.component.ProActiveBanner
@@ -56,6 +58,7 @@ import com.ssverma.shared.domain.model.AppTheme
 import com.ssverma.shared.domain.model.Language
 import com.ssverma.shared.domain.model.WatchProviderRegion
 import com.ssverma.shared.domain.model.auth.TraktAuthState
+import com.ssverma.shared.domain.model.library.FourFavoritesSlotItem
 import com.ssverma.shared.ui.component.LocalizationSettingsBottomSheet
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -114,6 +117,9 @@ fun ProfileScreen(
                     guestPseudonym = uiState.guestPseudonym,
                     isSigningIn = uiState.isSigningIn,
                     isSigningOut = uiState.isSigningOut,
+                    fourFavoritesSlots = uiState.fourFavoritesSlots,
+                    onFourFavoriteSlotClick = viewModel::openFourFavoritePicker,
+                    onFourFavoritesShareFailed = viewModel::notifyFourFavoritesShareFailed,
                     traktAuthState = uiState.traktAuthState,
                     isMockTraktEnabled = uiState.isMockTraktEnabled,
                     onUpgradeClick = { viewModel.openPaywall() },
@@ -152,6 +158,20 @@ fun ProfileScreen(
                     viewModel.signOutGoogle()
                 },
                 onDismissRequest = { showSignOutConfirmDialog = false }
+            )
+        }
+
+        // Four Favorites Slot Picker Bottom Sheet
+        val activeSlot = uiState.activeFourFavoriteSlot
+
+        if (activeSlot != null) {
+            FourFavoritesPickerBottomSheet(
+                slotIndex = activeSlot,
+                allSlots = uiState.fourFavoritesSlots,
+                candidates = uiState.favoriteCandidates,
+                onSelectMedia = viewModel::pinFourFavorite,
+                onClearSlot = { viewModel.clearFourFavoriteSlot(slotIndex = activeSlot) },
+                onDismissRequest = viewModel::dismissFourFavoritePicker
             )
         }
 
@@ -266,6 +286,9 @@ private fun ProfileContent(
     guestPseudonym: String,
     isSigningIn: Boolean,
     isSigningOut: Boolean,
+    fourFavoritesSlots: List<FourFavoritesSlotItem>,
+    onFourFavoriteSlotClick: (Int) -> Unit,
+    onFourFavoritesShareFailed: () -> Unit,
     traktAuthState: TraktAuthState,
     isMockTraktEnabled: Boolean,
     onUpgradeClick: () -> Unit,
@@ -282,6 +305,14 @@ private fun ProfileContent(
     modifier: Modifier = Modifier
 ) {
     val isGuest = profile.userName.equals("guest", ignoreCase = true) && googleUser == null
+    val showcaseDisplayName = googleUser?.displayName?.takeIf { it.isNotBlank() }
+        ?: googleUser?.email?.substringBefore("@")
+        ?: profile.displayName.takeIf {
+            it.isNotBlank() &&
+                    !it.equals("Guest User", ignoreCase = true) &&
+                    !it.equals("guest", ignoreCase = true)
+        }
+        ?: guestPseudonym
 
     Column(
         modifier = modifier
@@ -311,6 +342,16 @@ private fun ProfileContent(
                 onSignInClick = onGoogleSignInClick
             )
         }
+
+        Spacer(modifier = Modifier.height(MaterialTheme.spacing.large))
+
+        // Four Favorites Profile Showcase
+        FourFavoritesShowcase(
+            displayName = showcaseDisplayName,
+            slots = fourFavoritesSlots,
+            onSlotClick = onFourFavoriteSlotClick,
+            onShareFailed = onFourFavoritesShareFailed
+        )
 
         Spacer(modifier = Modifier.height(MaterialTheme.spacing.large))
 

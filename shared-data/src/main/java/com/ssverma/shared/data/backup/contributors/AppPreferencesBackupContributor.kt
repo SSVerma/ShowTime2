@@ -5,6 +5,7 @@ import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.reflect.TypeToken
 import com.ssverma.core.backup.contributor.BackupContributor
+import com.ssverma.shared.data.repository.FourFavoritesJsonCodec
 import com.ssverma.shared.domain.model.AppTheme
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import kotlinx.coroutines.flow.firstOrNull
@@ -23,11 +24,15 @@ class AppPreferencesBackupContributor @Inject constructor(
     override suspend fun exportData(): JsonElement {
         val currentTheme = appConfigRepository.appTheme.firstOrNull() ?: AppTheme.System
         val currentRegion = appConfigRepository.watchProviderRegion.value
+        val fourFavorites = appConfigRepository.fourFavorites.firstOrNull().orEmpty()
 
-        val prefs = mapOf(
-            KEY_PREF_THEME to currentTheme.name,
-            KEY_PREF_REGION to currentRegion
-        )
+        val prefs = buildMap {
+            put(KEY_PREF_THEME, currentTheme.name)
+            put(KEY_PREF_REGION, currentRegion)
+            if (fourFavorites.isNotEmpty()) {
+                put(KEY_PREF_FOUR_FAVORITES, FourFavoritesJsonCodec.encode(fourFavorites))
+            }
+        }
         return gson.toJsonTree(prefs)
     }
 
@@ -46,6 +51,12 @@ class AppPreferencesBackupContributor @Inject constructor(
                         appConfigRepository.updateWatchProviderRegion(regionCode)
                     }
                 }
+                prefs[KEY_PREF_FOUR_FAVORITES]?.let { rawJson ->
+                    val pinnedRefs = FourFavoritesJsonCodec.decode(rawJson)
+                    if (pinnedRefs.isNotEmpty()) {
+                        appConfigRepository.updateFourFavorites(pinnedRefs)
+                    }
+                }
             }
         }
     }
@@ -58,5 +69,6 @@ class AppPreferencesBackupContributor @Inject constructor(
         const val FEATURE_KEY = "preferences"
         const val KEY_PREF_THEME = "pref_theme"
         const val KEY_PREF_REGION = "pref_region"
+        const val KEY_PREF_FOUR_FAVORITES = "pref_four_favorites"
     }
 }

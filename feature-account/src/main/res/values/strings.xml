@@ -183,4 +183,20 @@
     <string name="widgets_setting_title">Home Screen Widgets</string>
     <string name="widgets_setting_desc">Up Next TV • Watchlist &amp; Bookmarks</string>
     <string name="trakt_pass_unlocked">Trakt Sync Pass Unlocked</string>
+
+    <!-- Four Favorites Profile Showcase -->
+    <string name="four_favorites_title">Four Favorites</string>
+    <string name="four_favorites_subtitle">Pin your all-time top 4 to showcase on your profile</string>
+    <string name="four_favorites_share_cd">Share Four Favorites banner</string>
+    <string name="four_favorites_share_chooser">Share Four Favorites</string>
+    <string name="four_favorites_share_failed">Could not generate share card. Please try again.</string>
+    <string name="four_favorites_brand_footer">Curated on ShowTime</string>
+    <string name="four_favorites_slot_add_cd">Pin favorite for slot %1$d</string>
+    <string name="four_favorites_slot_replace_cd">Replace slot %1$d: %2$s</string>
+    <string name="four_favorites_picker_title">Choose Favorite (Slot %1$d)</string>
+    <string name="four_favorites_picker_subtitle">Pick from your Favorites. Custom posters apply automatically.</string>
+    <string name="four_favorites_picker_empty_title">No Favorites yet</string>
+    <string name="four_favorites_picker_empty_msg">Heart your favorite movies or shows on their details screen to pin them here.</string>
+    <string name="four_favorites_clear_slot">Clear Slot</string>
+    <string name="four_favorites_pinned_badge">Slot %1$d</string>
 </resources>
