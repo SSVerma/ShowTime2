@@ -8,8 +8,12 @@ import com.ssverma.core.ads.manager.RewardedAdManager
 import com.ssverma.core.billing.BillingRepository
 import com.ssverma.core.navigation.dispatcher.IntentDispatcher.dispatchYoutubeIntent
 import com.ssverma.core.ui.UiState
+import com.ssverma.feature.tv.domain.failure.TvSeasonFailure
 import com.ssverma.feature.tv.domain.failure.TvShowFailure
+import com.ssverma.feature.tv.domain.model.SeriesRatingHeatmap
 import com.ssverma.feature.tv.domain.model.TvShowDetailsConfig
+import com.ssverma.feature.tv.domain.usecase.FetchSeriesRatingHeatmapUseCase
+import com.ssverma.feature.tv.domain.usecase.SeriesHeatmapParams
 import com.ssverma.feature.tv.domain.usecase.TvShowDetailsUseCase
 import com.ssverma.feature.tv.ui.details.component.AiringReminderGateConfig
 import com.ssverma.feature.tv.ui.details.component.CommunityCommentsGateConfig
@@ -62,6 +66,7 @@ import dagger.assisted.Assisted
 import dagger.assisted.AssistedFactory
 import dagger.assisted.AssistedInject
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -87,6 +92,7 @@ class TvShowDetailsViewModel @AssistedInject constructor(
     private val application: Application,
     @Assisted val tvShowId: Int,
     private val tvShowDetailsUseCase: TvShowDetailsUseCase,
+    private val fetchSeriesRatingHeatmapUseCase: FetchSeriesRatingHeatmapUseCase,
     private val getMediaReactionsUseCase: GetMediaReactionsUseCase,
     private val toggleMediaReactionUseCase: ToggleMediaReactionUseCase,
     private val getDiscussionsUseCase: GetDiscussionsUseCase,
@@ -310,6 +316,17 @@ class TvShowDetailsViewModel @AssistedInject constructor(
     private val _uiState = MutableStateFlow<UiState<TvShowDetailsData, TvShowFailure>>(UiState.Idle)
     val uiState: StateFlow<UiState<TvShowDetailsData, TvShowFailure>> = _uiState.asStateFlow()
 
+    private val _heatmapState =
+        MutableStateFlow<UiState<SeriesRatingHeatmap, TvSeasonFailure>>(UiState.Idle)
+    val heatmapState: StateFlow<UiState<SeriesRatingHeatmap, TvSeasonFailure>> =
+        _heatmapState.asStateFlow()
+
+    private val _isLoadingAllHeatmapSeasons = MutableStateFlow(false)
+    val isLoadingAllHeatmapSeasons: StateFlow<Boolean> =
+        _isLoadingAllHeatmapSeasons.asStateFlow()
+
+    private var heatmapJob: Job? = null
+
     val watchedSeasons: StateFlow<Set<Int>> = traktSyncRepository
         .getWatchedSeasonsFlow(tvShowId)
         .stateIn(
@@ -375,6 +392,9 @@ class TvShowDetailsViewModel @AssistedInject constructor(
 
     fun fetchTvShowDetails() {
         _uiState.update { UiState.Loading }
+        _heatmapState.value = UiState.Idle
+        _isLoadingAllHeatmapSeasons.value = false
+        heatmapJob?.cancel()
 
         val config = TvShowDetailsConfig(tvShowId = tvShowId)
 
@@ -391,6 +411,76 @@ class TvShowDetailsViewModel @AssistedInject constructor(
                     )
                 }
             }
+            if (result is Result.Success) {
+                fetchSeriesHeatmap(
+                    tvShow = result.data,
+                    loadAll = false
+                )
+            }
+        }
+    }
+
+    fun retrySeriesHeatmap() {
+        val currentShow = (_uiState.value as? UiState.Success)?.data?.tvShow ?: return
+        fetchSeriesHeatmap(
+            tvShow = currentShow,
+            loadAll = false
+        )
+    }
+
+    fun loadAllHeatmapSeasons() {
+        val currentShow = (_uiState.value as? UiState.Success)?.data?.tvShow ?: return
+        fetchSeriesHeatmap(
+            tvShow = currentShow,
+            loadAll = true
+        )
+    }
+
+    private fun fetchSeriesHeatmap(
+        tvShow: TvShow,
+        loadAll: Boolean
+    ) {
+        val regularSeasonNumbers = tvShow.seasons
+            .filter { season -> season.seasonNumber > 0 && season.episodeCount > 0 }
+            .map { season -> season.seasonNumber }
+
+        if (regularSeasonNumbers.isEmpty()) {
+            _heatmapState.value = UiState.Idle
+            _isLoadingAllHeatmapSeasons.value = false
+            return
+        }
+
+        heatmapJob?.cancel()
+        if (loadAll) {
+            _isLoadingAllHeatmapSeasons.value = true
+        } else {
+            _isLoadingAllHeatmapSeasons.value = false
+            _heatmapState.value = UiState.Loading
+        }
+
+        val maxSeasonsToLoad = if (loadAll) {
+            regularSeasonNumbers.size
+        } else {
+            SeriesHeatmapParams.DEFAULT_INITIAL_SEASON_LIMIT
+        }
+
+        heatmapJob = viewModelScope.launch {
+            val result = fetchSeriesRatingHeatmapUseCase(
+                params = SeriesHeatmapParams(
+                    tvShowId = tvShow.id,
+                    regularSeasonNumbers = regularSeasonNumbers,
+                    maxSeasonsToLoad = maxSeasonsToLoad
+                )
+            )
+            _heatmapState.value = when (result) {
+                is Result.Success -> UiState.Success(result.data)
+                is Result.Error -> if (loadAll && _heatmapState.value is UiState.Success) {
+                    _heatmapState.value
+                } else {
+                    UiState.Error(result.error)
+                }
+            }
+            _isLoadingAllHeatmapSeasons.value = false
         }
     }
 

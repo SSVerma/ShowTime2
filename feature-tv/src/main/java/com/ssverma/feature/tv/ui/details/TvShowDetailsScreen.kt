@@ -40,6 +40,7 @@ import com.ssverma.feature.library.navigation.LibraryHomeNavKey
 import com.ssverma.feature.tv.analytics.TvAnalyticsEvent
 import com.ssverma.feature.tv.analytics.TvAnalyticsScreenName
 import com.ssverma.feature.tv.analytics.TvAnalyticsValues
+import com.ssverma.feature.tv.navigation.args.TvEpisodeArgs
 import com.ssverma.feature.tv.navigation.args.TvSeasonArgs
 import com.ssverma.feature.tv.navigation.args.TvShowListingArgs
 import com.ssverma.feature.tv.navigation.args.TvShowListingRoute
@@ -54,6 +55,7 @@ import com.ssverma.feature.tv.ui.details.component.tvReactionsSection
 import com.ssverma.feature.tv.ui.details.component.tvRecommendationsSection
 import com.ssverma.feature.tv.ui.details.component.tvReviewsSection
 import com.ssverma.feature.tv.ui.details.component.tvSeasonsSection
+import com.ssverma.feature.tv.ui.details.component.tvSeriesHeatmapSection
 import com.ssverma.feature.tv.ui.details.component.tvShowAiringTimelineSection
 import com.ssverma.feature.tv.ui.details.component.tvShowDetailsHeroSection
 import com.ssverma.feature.tv.ui.details.component.tvSimilarShowsSection
@@ -82,6 +84,7 @@ fun TvShowDetailsScreen(
     openPersonDetails: (Cast) -> Unit,
     openTvShowList: (listingRoute: TvShowListingRoute) -> Unit,
     openTvSeasonDetails: (seasonArgs: TvSeasonArgs) -> Unit,
+    openTvEpisodeDetails: (episodeArgs: TvEpisodeArgs) -> Unit = {},
     openWatchHub: (providerInfo: ProviderInfo) -> Unit,
     openLibraryPage: (NavKey) -> Unit = {},
     openProPaywall: () -> Unit = {},
@@ -121,6 +124,7 @@ fun TvShowDetailsScreen(
                 openPersonDetails = openPersonDetails,
                 openTvShowList = openTvShowList,
                 openTvSeasonDetails = openTvSeasonDetails,
+                openTvEpisodeDetails = openTvEpisodeDetails,
                 openWatchHub = openWatchHub,
                 openLibraryPage = openLibraryPage,
                 openProPaywall = openProPaywall,
@@ -146,6 +150,7 @@ private fun TvShowContent(
     openPersonDetails: (Cast) -> Unit,
     openTvShowList: (listingRoute: TvShowListingRoute) -> Unit,
     openTvSeasonDetails: (seasonArgs: TvSeasonArgs) -> Unit,
+    openTvEpisodeDetails: (episodeArgs: TvEpisodeArgs) -> Unit = {},
     openWatchHub: (providerInfo: ProviderInfo) -> Unit,
     openLibraryPage: (NavKey) -> Unit = {},
     openProPaywall: () -> Unit = {},
@@ -168,6 +173,8 @@ private fun TvShowContent(
     val diaryEntries by viewModel.diaryEntries.collectAsStateWithLifecycle()
     val hasReminder by viewModel.hasReminder.collectAsStateWithLifecycle()
     val reminderSnackbarEvent by viewModel.reminderSnackbarEvent.collectAsStateWithLifecycle()
+    val heatmapState by viewModel.heatmapState.collectAsStateWithLifecycle()
+    val isLoadingAllHeatmapSeasons by viewModel.isLoadingAllHeatmapSeasons.collectAsStateWithLifecycle()
     var showLogDialog by remember { mutableStateOf(false) }
     val analytics = LocalAnalytics.current
     val watchProviderAd = null // Disabled: screen-eager ad with near-zero impression yield
@@ -370,6 +377,26 @@ private fun TvShowContent(
                     )
                 },
                 onToggleSeasonWatched = viewModel::toggleSeasonWatched,
+                modifier = Modifier.topSectionSpacing()
+            )
+
+            tvSeriesHeatmapSection(
+                heatmapState = heatmapState,
+                isLoadingAllSeasons = isLoadingAllHeatmapSeasons,
+                onRetry = viewModel::retrySeriesHeatmap,
+                onLoadAllSeasons = viewModel::loadAllHeatmapSeasons,
+                onOpenEpisodeDetails = { episodeCell ->
+                    openTvEpisodeDetails(
+                        TvEpisodeArgs(
+                            tvShowId = viewModel.tvShowId,
+                            seasonNumber = episodeCell.seasonNumber,
+                            episodeNumber = episodeCell.episodeNumber,
+                            tvShowTitle = tvShow.title,
+                            tvShowPosterPath = tvShow.posterImageUrl,
+                            tvShowBackdropPath = tvShow.backdropImageUrl
+                        )
+                    )
+                },
                 modifier = Modifier.topSectionSpacing()
             )
 

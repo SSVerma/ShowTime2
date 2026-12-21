@@ -159,6 +159,18 @@ fun EntryProviderScope<NavKey>.tvEntries(
                     )
                 )
             },
+            openTvEpisodeDetails = { episodeArgs ->
+                navigator.navigate(
+                    TvEpisodeDetailNavKey(
+                        tvShowId = episodeArgs.tvShowId,
+                        seasonNumber = episodeArgs.seasonNumber,
+                        episodeNumber = episodeArgs.episodeNumber,
+                        tvShowTitle = episodeArgs.tvShowTitle,
+                        tvShowPosterPath = episodeArgs.tvShowPosterPath,
+                        tvShowBackdropPath = episodeArgs.tvShowBackdropPath
+                    )
+                )
+            },
             openWatchHub = { provider ->
                 navigator.navigate(
                     WatchProviderHubNavKey(
