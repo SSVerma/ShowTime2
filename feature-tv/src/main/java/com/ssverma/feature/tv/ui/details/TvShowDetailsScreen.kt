@@ -213,6 +213,9 @@ private fun TvShowContent(
     )
     val viewInDiaryLabel = stringResource(SharedR.string.media_menu_view_in_diary)
     val horizontalSpacing = MaterialTheme.spacing.medium
+    val hasRegularSeasons = remember(tvShow.seasons) {
+        tvShow.seasons.any { season -> season.seasonNumber > 0 && season.episodeCount > 0 }
+    }
 
     Scaffold(
         snackbarHost = { ShowTimeSnackbarHost(hostState = snackbarHostState) },
@@ -381,8 +384,11 @@ private fun TvShowContent(
             )
 
             tvSeriesHeatmapSection(
+                tvShowId = tvShow.id,
+                hasRegularSeasons = hasRegularSeasons,
                 heatmapState = heatmapState,
                 isLoadingAllSeasons = isLoadingAllHeatmapSeasons,
+                onRequestLoad = viewModel::loadSeriesHeatmapIfNeeded,
                 onRetry = viewModel::retrySeriesHeatmap,
                 onLoadAllSeasons = viewModel::loadAllHeatmapSeasons,
                 onOpenEpisodeDetails = { episodeCell ->

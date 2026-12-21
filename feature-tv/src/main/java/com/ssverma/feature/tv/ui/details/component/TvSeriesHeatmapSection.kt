@@ -34,6 +34,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -56,17 +57,23 @@ import com.ssverma.feature.tv.domain.model.SeriesRatingHeatmap
 import com.ssverma.shared.ui.component.section.SectionDefaults.SectionContentHeaderSpacing
 
 fun LazyListScope.tvSeriesHeatmapSection(
+    tvShowId: Int,
+    hasRegularSeasons: Boolean,
     heatmapState: UiState<SeriesRatingHeatmap, TvSeasonFailure>,
     isLoadingAllSeasons: Boolean,
+    onRequestLoad: () -> Unit,
     onRetry: () -> Unit,
     onLoadAllSeasons: () -> Unit,
     onOpenEpisodeDetails: (HeatmapEpisodeCell) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    if (heatmapState is UiState.Idle) return
+    if (!hasRegularSeasons) return
     if (heatmapState is UiState.Success && heatmapState.data.ratedEpisodeCount == 0) return
 
     item(key = "tv_series_heatmap", contentType = "series_heatmap") {
+        LaunchedEffect(tvShowId) {
+            onRequestLoad()
+        }
         TvSeriesHeatmapSection(
             heatmapState = heatmapState,
             isLoadingAllSeasons = isLoadingAllSeasons,
@@ -107,8 +114,7 @@ private fun TvSeriesHeatmapSection(
         val horizontalPaddingModifier = Modifier.padding(horizontal = MaterialTheme.spacing.medium)
 
         when (heatmapState) {
-            UiState.Idle -> Unit
-
+            UiState.Idle,
             UiState.Loading -> {
                 SeriesHeatmapShimmer(modifier = horizontalPaddingModifier)
             }

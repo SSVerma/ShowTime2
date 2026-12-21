@@ -1,6 +1,7 @@
 package com.ssverma.feature.tv.domain.usecase
 
 import com.ssverma.core.di.DefaultDispatcher
+import com.ssverma.feature.tv.domain.cache.SeriesHeatmapCache
 import com.ssverma.feature.tv.domain.failure.TvSeasonFailure
 import com.ssverma.feature.tv.domain.model.SeriesRatingHeatmap
 import com.ssverma.feature.tv.domain.model.TvSeasonConfig
@@ -21,17 +22,19 @@ import javax.inject.Inject
 data class SeriesHeatmapParams(
     val tvShowId: Int,
     val regularSeasonNumbers: List<Int>,
-    val maxSeasonsToLoad: Int = DEFAULT_INITIAL_SEASON_LIMIT
+    val maxSeasonsToLoad: Int = DEFAULT_INITIAL_SEASON_LIMIT,
+    val forceRefresh: Boolean = false
 ) {
     companion object {
-        const val DEFAULT_INITIAL_SEASON_LIMIT = 12
-        const val MAX_CONCURRENT_REQUESTS = 4
+        const val DEFAULT_INITIAL_SEASON_LIMIT = 8
+        const val MAX_CONCURRENT_REQUESTS = 3
     }
 }
 
 class FetchSeriesRatingHeatmapUseCase @Inject constructor(
     @DefaultDispatcher coroutineDispatcher: CoroutineDispatcher,
-    private val tvShowRepository: TvShowRepository
+    private val tvShowRepository: TvShowRepository,
+    private val seriesHeatmapCache: SeriesHeatmapCache
 ) : UseCase<SeriesHeatmapParams, Result<SeriesRatingHeatmap, Failure<TvSeasonFailure>>>(
     coroutineDispatcher
 ) {
@@ -51,6 +54,18 @@ class FetchSeriesRatingHeatmapUseCase @Inject constructor(
                     totalRegularSeasons = 0
                 )
             )
+        }
+
+        val requiresAllSeasons = params.maxSeasonsToLoad >= filteredSeasons.size
+
+        if (!params.forceRefresh) {
+            val cachedHeatmap = seriesHeatmapCache.get(
+                tvShowId = params.tvShowId,
+                requiresAllSeasons = requiresAllSeasons
+            )
+            if (cachedHeatmap != null) {
+                return Result.Success(cachedHeatmap)
+            }
         }
 
         val targetSeasons = filteredSeasons.take(params.maxSeasonsToLoad.coerceAtLeast(1))
@@ -91,11 +106,15 @@ class FetchSeriesRatingHeatmapUseCase @Inject constructor(
             return Result.Error(failureToReport)
         }
 
-        return Result.Success(
-            buildSeriesRatingHeatmap(
-                fetchedSeasons = fetchedSeasons,
-                totalRegularSeasons = filteredSeasons.size
-            )
+        val heatmap = buildSeriesRatingHeatmap(
+            fetchedSeasons = fetchedSeasons,
+            totalRegularSeasons = filteredSeasons.size
         )
+        seriesHeatmapCache.put(
+            tvShowId = params.tvShowId,
+            includesAllSeasons = !heatmap.hasMoreSeasons,
+            heatmap = heatmap
+        )
+        return Result.Success(heatmap)
     }
 }

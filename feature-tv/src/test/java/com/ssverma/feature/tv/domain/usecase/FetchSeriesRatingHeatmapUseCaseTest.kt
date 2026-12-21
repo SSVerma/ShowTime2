@@ -1,6 +1,7 @@
 package com.ssverma.feature.tv.domain.usecase
 
 import com.google.common.truth.Truth.assertThat
+import com.ssverma.feature.tv.domain.cache.SeriesHeatmapCache
 import com.ssverma.feature.tv.domain.failure.TvSeasonFailure
 import com.ssverma.feature.tv.domain.model.EpisodeRatingTier
 import com.ssverma.feature.tv.domain.model.TvSeasonConfig
@@ -23,9 +24,11 @@ class FetchSeriesRatingHeatmapUseCaseTest {
 
     private val testDispatcher = StandardTestDispatcher()
     private val tvShowRepository: TvShowRepository = mockk()
+    private val seriesHeatmapCache = SeriesHeatmapCache()
     private val useCase = FetchSeriesRatingHeatmapUseCase(
         coroutineDispatcher = testDispatcher,
-        tvShowRepository = tvShowRepository
+        tvShowRepository = tvShowRepository,
+        seriesHeatmapCache = seriesHeatmapCache
     )
 
     @Test
@@ -83,7 +86,8 @@ class FetchSeriesRatingHeatmapUseCaseTest {
 
             assertThat(initialResult).isInstanceOf(Result.Success::class.java)
             val initialHeatmap = (initialResult as Result.Success).data
-            assertThat(initialHeatmap.seasons).hasSize(SeriesHeatmapParams.DEFAULT_INITIAL_SEASON_LIMIT)
+            assertThat(initialHeatmap.seasons).hasSize(8)
+            assertThat(initialHeatmap.seasons.size).isEqualTo(SeriesHeatmapParams.DEFAULT_INITIAL_SEASON_LIMIT)
             assertThat(initialHeatmap.seasons.none { row -> row.seasonNumber == 0 }).isTrue()
             assertThat(initialHeatmap.totalRegularSeasons).isEqualTo(14)
             assertThat(initialHeatmap.hasMoreSeasons).isTrue()
@@ -103,6 +107,39 @@ class FetchSeriesRatingHeatmapUseCaseTest {
             val fullHeatmap = (fullResult as Result.Success).data
             assertThat(fullHeatmap.seasons).hasSize(14)
             assertThat(fullHeatmap.hasMoreSeasons).isFalse()
+        }
+
+    @Test
+    fun `execute serves cached heatmap without extra network calls and forceRefresh bypasses cache`() =
+        runTest(testDispatcher) {
+            coEvery { tvShowRepository.fetchTvSeasonDetails(any()) } returns Result.Success(
+                fakeSeason(
+                    seasonNumber = 1,
+                    episodes = listOf(
+                        fakeEpisode(
+                            seasonNumber = 1,
+                            episodeNumber = 1,
+                            voteAvg = 8.6f,
+                            voteCount = 20
+                        )
+                    )
+                )
+            )
+
+            val params = SeriesHeatmapParams(
+                tvShowId = 99,
+                regularSeasonNumbers = listOf(1)
+            )
+
+            val firstResult = useCase(params)
+            val secondResult = useCase(params)
+
+            assertThat(firstResult).isInstanceOf(Result.Success::class.java)
+            assertThat(secondResult).isInstanceOf(Result.Success::class.java)
+            coVerify(exactly = 1) { tvShowRepository.fetchTvSeasonDetails(any()) }
+
+            useCase(params.copy(forceRefresh = true))
+            coVerify(exactly = 2) { tvShowRepository.fetchTvSeasonDetails(any()) }
         }
 
     @Test

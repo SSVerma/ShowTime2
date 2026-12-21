@@ -411,20 +411,27 @@ class TvShowDetailsViewModel @AssistedInject constructor(
                     )
                 }
             }
-            if (result is Result.Success) {
-                fetchSeriesHeatmap(
-                    tvShow = result.data,
-                    loadAll = false
-                )
-            }
         }
+    }
+
+    fun loadSeriesHeatmapIfNeeded() {
+        if (_heatmapState.value !is UiState.Idle || heatmapJob?.isActive == true) {
+            return
+        }
+        val currentShow = (_uiState.value as? UiState.Success)?.data?.tvShow ?: return
+        fetchSeriesHeatmap(
+            tvShow = currentShow,
+            loadAll = false,
+            forceRefresh = false
+        )
     }
 
     fun retrySeriesHeatmap() {
         val currentShow = (_uiState.value as? UiState.Success)?.data?.tvShow ?: return
         fetchSeriesHeatmap(
             tvShow = currentShow,
-            loadAll = false
+            loadAll = false,
+            forceRefresh = true
         )
     }
 
@@ -432,13 +439,15 @@ class TvShowDetailsViewModel @AssistedInject constructor(
         val currentShow = (_uiState.value as? UiState.Success)?.data?.tvShow ?: return
         fetchSeriesHeatmap(
             tvShow = currentShow,
-            loadAll = true
+            loadAll = true,
+            forceRefresh = false
         )
     }
 
     private fun fetchSeriesHeatmap(
         tvShow: TvShow,
-        loadAll: Boolean
+        loadAll: Boolean,
+        forceRefresh: Boolean
     ) {
         val regularSeasonNumbers = tvShow.seasons
             .filter { season -> season.seasonNumber > 0 && season.episodeCount > 0 }
@@ -469,7 +478,8 @@ class TvShowDetailsViewModel @AssistedInject constructor(
                 params = SeriesHeatmapParams(
                     tvShowId = tvShow.id,
                     regularSeasonNumbers = regularSeasonNumbers,
-                    maxSeasonsToLoad = maxSeasonsToLoad
+                    maxSeasonsToLoad = maxSeasonsToLoad,
+                    forceRefresh = forceRefresh
                 )
             )
             _heatmapState.value = when (result) {
