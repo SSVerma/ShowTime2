@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -20,8 +21,9 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Clear
-import androidx.compose.material.icons.rounded.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -52,7 +54,7 @@ private object FourFavoritesPickerDefaults {
     val BadgeCornerRadius = 6.dp
     val BadgeInnerPadding = 6.dp
     val ClearIconSize = 18.dp
-    val EmptyIconSize = 40.dp
+    val HintIconSize = 14.dp
     val SelectedBorderWidth = 2.dp
     val UnselectedBorderWidth = 1.dp
     val ThumbnailTargetSize = Size(width = 300, height = 450)
@@ -102,28 +104,50 @@ fun FourFavoritesPickerBottomSheet(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(vertical = MaterialTheme.spacing.large)
+                        .padding(top = MaterialTheme.spacing.small)
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.FavoriteBorder,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(FourFavoritesPickerDefaults.EmptyIconSize)
-                    )
+                    FourFavoritesEmptyIllustration()
+
                     Spacer(modifier = Modifier.height(MaterialTheme.spacing.small))
+
                     Text(
                         text = stringResource(id = R.string.four_favorites_picker_empty_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+
                     Spacer(modifier = Modifier.height(MaterialTheme.spacing.extraSmall))
-                    Text(
-                        text = stringResource(id = R.string.four_favorites_picker_empty_msg),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        textAlign = TextAlign.Center
-                    )
+
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(MaterialTheme.spacing.extraSmall)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.Favorite,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(FourFavoritesPickerDefaults.HintIconSize)
+                        )
+                        Text(
+                            text = stringResource(id = R.string.four_favorites_picker_empty_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(MaterialTheme.spacing.medium))
+
+                    FilledTonalButton(
+                        onClick = onDismissRequest,
+                        shape = RoundedCornerShape(FourFavoritesPickerDefaults.CardCornerRadius)
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.four_favorites_picker_empty_cta),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
                 }
             } else {
                 LazyVerticalGrid(

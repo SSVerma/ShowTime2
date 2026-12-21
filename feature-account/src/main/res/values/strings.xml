@@ -196,7 +196,8 @@
     <string name="four_favorites_picker_title">Choose Favorite (Slot %1$d)</string>
     <string name="four_favorites_picker_subtitle">Pick from your Favorites. Custom posters apply automatically.</string>
     <string name="four_favorites_picker_empty_title">No Favorites yet</string>
-    <string name="four_favorites_picker_empty_msg">Heart your favorite movies or shows on their details screen to pin them here.</string>
+    <string name="four_favorites_picker_empty_hint">Heart titles to pin them here</string>
+    <string name="four_favorites_picker_empty_cta">Got it</string>
     <string name="four_favorites_clear_slot">Clear Slot</string>
     <string name="four_favorites_pinned_badge">Slot %1$d</string>
 </resources>
