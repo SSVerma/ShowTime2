@@ -1,11 +1,12 @@
 package com.ssverma.feature.tv.ui.details.component
 
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,18 +29,23 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,9 +69,7 @@ internal object SeriesHeatmapDefaults {
 }
 
 @Composable
-internal fun SeriesHeatmapLegend(
-    modifier: Modifier = Modifier
-) {
+internal fun SeriesHeatmapLegend(modifier: Modifier = Modifier) {
     val legendItems = remember {
         listOf(
             EpisodeRatingTier.Masterpiece to R.string.series_graph_legend_masterpiece,
@@ -75,6 +79,8 @@ internal fun SeriesHeatmapLegend(
             EpisodeRatingTier.Low to R.string.series_graph_legend_low
         )
     }
+    val labelStyle = MaterialTheme.typography.labelSmall.copy(fontFeatureSettings = "tnum")
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f)
 
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -95,10 +101,8 @@ internal fun SeriesHeatmapLegend(
                 )
                 Text(
                     text = stringResource(id = labelResId),
-                    style = MaterialTheme.typography.labelSmall.copy(
-                        fontFeatureSettings = "tnum"
-                    ),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                    style = labelStyle,
+                    color = labelColor,
                     maxLines = 1
                 )
             }
@@ -121,6 +125,14 @@ internal fun SeasonTrendSparkline(
     val fillBottomColor = lineColor.copy(alpha = 0.02f)
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
     val dotCenterColor = MaterialTheme.colorScheme.surfaceContainer
+    val labelIndices = remember(ratedSeasons.size) {
+        if (ratedSeasons.size <= 7) {
+            ratedSeasons.indices.toList()
+        } else {
+            val lastIndex = ratedSeasons.lastIndex
+            listOf(0, lastIndex / 2, lastIndex).distinct()
+        }
+    }
 
     val ratings = remember(ratedSeasons) {
         ratedSeasons.map { seasonRow -> seasonRow.averageRating ?: 0f }
@@ -142,89 +154,80 @@ internal fun SeasonTrendSparkline(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Canvas(
+        Spacer(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(SeriesHeatmapDefaults.SparklineHeight)
-        ) {
-            val horizontalPadding = 10.dp.toPx()
-            val verticalPadding = 8.dp.toPx()
-            val usableWidth = (size.width - horizontalPadding * 2f).coerceAtLeast(1f)
-            val usableHeight = (size.height - verticalPadding * 2f).coerceAtLeast(1f)
-            val valueRange = (maxRating - minRating).coerceAtLeast(0.5f)
+                .drawWithCache {
+                    val horizontalPadding = 10.dp.toPx()
+                    val verticalPadding = 8.dp.toPx()
+                    val usableWidth = (size.width - horizontalPadding * 2f).coerceAtLeast(1f)
+                    val usableHeight = (size.height - verticalPadding * 2f).coerceAtLeast(1f)
+                    val valueRange = (maxRating - minRating).coerceAtLeast(0.5f)
+                    val gridStrokeWidth = 1.dp.toPx()
+                    val outerDotRadius = 4.dp.toPx()
+                    val innerDotRadius = 1.8.dp.toPx()
+                    val stepX = usableWidth / (ratedSeasons.size - 1)
+                    val gridPositions = floatArrayOf(
+                        verticalPadding,
+                        verticalPadding + usableHeight * 0.5f,
+                        verticalPadding + usableHeight
+                    )
+                    val points = ratedSeasons.mapIndexed { pointIndex, seasonRow ->
+                        val ratingValue = seasonRow.averageRating ?: minRating
+                        val normalized = ((ratingValue - minRating) / valueRange).coerceIn(0f, 1f)
+                        Offset(
+                            x = horizontalPadding + pointIndex * stepX,
+                            y = verticalPadding + (1f - normalized) * usableHeight
+                        )
+                    }
+                    val linePath = Path().apply {
+                        points.forEachIndexed { pointIndex, point ->
+                            if (pointIndex == 0) moveTo(point.x, point.y) else lineTo(
+                                point.x,
+                                point.y
+                            )
+                        }
+                    }
+                    val areaPath = Path().apply {
+                        addPath(linePath)
+                        lineTo(points.last().x, size.height - verticalPadding)
+                        lineTo(points.first().x, size.height - verticalPadding)
+                        close()
+                    }
+                    val fillBrush = Brush.verticalGradient(
+                        colors = listOf(fillTopColor, fillBottomColor),
+                        startY = verticalPadding,
+                        endY = size.height - verticalPadding
+                    )
+                    val lineStroke = Stroke(
+                        width = 2.dp.toPx(),
+                        cap = StrokeCap.Round,
+                        join = StrokeJoin.Round
+                    )
 
-            listOf(0f, 0.5f, 1f).forEach { ratio ->
-                val gridY = verticalPadding + usableHeight * ratio
-                drawLine(
-                    color = gridColor,
-                    start = Offset(x = horizontalPadding, y = gridY),
-                    end = Offset(x = size.width - horizontalPadding, y = gridY),
-                    strokeWidth = 1.dp.toPx()
-                )
-            }
-
-            val stepX = if (ratedSeasons.size > 1) {
-                usableWidth / (ratedSeasons.size - 1)
-            } else {
-                0f
-            }
-
-            val points = ratedSeasons.mapIndexed { pointIndex, seasonRow ->
-                val ratingValue = seasonRow.averageRating ?: minRating
-                val normalized = ((ratingValue - minRating) / valueRange).coerceIn(0f, 1f)
-                Offset(
-                    x = horizontalPadding + pointIndex * stepX,
-                    y = verticalPadding + (1f - normalized) * usableHeight
-                )
-            }
-
-            val linePath = Path().apply {
-                points.forEachIndexed { pointIndex, point ->
-                    if (pointIndex == 0) moveTo(point.x, point.y) else lineTo(point.x, point.y)
+                    onDrawBehind {
+                        gridPositions.forEach { gridY ->
+                            drawLine(
+                                color = gridColor,
+                                start = Offset(x = horizontalPadding, y = gridY),
+                                end = Offset(x = size.width - horizontalPadding, y = gridY),
+                                strokeWidth = gridStrokeWidth
+                            )
+                        }
+                        drawPath(path = areaPath, brush = fillBrush)
+                        drawPath(path = linePath, color = lineColor, style = lineStroke)
+                        points.forEach { point ->
+                            drawCircle(color = lineColor, radius = outerDotRadius, center = point)
+                            drawCircle(
+                                color = dotCenterColor,
+                                radius = innerDotRadius,
+                                center = point
+                            )
+                        }
+                    }
                 }
-            }
-
-            val areaPath = Path().apply {
-                addPath(linePath)
-                val lastPoint = points.last()
-                val firstPoint = points.first()
-                lineTo(lastPoint.x, size.height - verticalPadding)
-                lineTo(firstPoint.x, size.height - verticalPadding)
-                close()
-            }
-
-            drawPath(
-                path = areaPath,
-                brush = Brush.verticalGradient(
-                    colors = listOf(fillTopColor, fillBottomColor),
-                    startY = verticalPadding,
-                    endY = size.height - verticalPadding
-                )
-            )
-
-            drawPath(
-                path = linePath,
-                color = lineColor,
-                style = Stroke(
-                    width = 2.dp.toPx(),
-                    cap = StrokeCap.Round,
-                    join = StrokeJoin.Round
-                )
-            )
-
-            points.forEach { point ->
-                drawCircle(
-                    color = lineColor,
-                    radius = 4.dp.toPx(),
-                    center = point
-                )
-                drawCircle(
-                    color = dotCenterColor,
-                    radius = 1.8.dp.toPx(),
-                    center = point
-                )
-            }
-        }
+        )
 
         Row(
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -232,15 +235,6 @@ internal fun SeasonTrendSparkline(
                 .fillMaxWidth()
                 .padding(horizontal = 2.dp)
         ) {
-            val labelIndices = remember(ratedSeasons.size) {
-                if (ratedSeasons.size <= 7) {
-                    ratedSeasons.indices.toList()
-                } else {
-                    val lastIndex = ratedSeasons.lastIndex
-                    val middleIndex = lastIndex / 2
-                    listOf(0, middleIndex, lastIndex).distinct()
-                }
-            }
             labelIndices.forEach { seasonIndex ->
                 val seasonRow = ratedSeasons[seasonIndex]
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -270,161 +264,270 @@ internal fun SeasonTrendSparkline(
 internal fun EpisodeHeatmapGrid(
     seasons: List<HeatmapSeasonRow>,
     maxEpisodeCount: Int,
-    selectedEpisode: HeatmapEpisodeCell?,
+    selectedEpisodeProvider: () -> HeatmapEpisodeCell?,
     onEpisodeSelected: (HeatmapEpisodeCell) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val horizontalScrollState = rememberScrollState()
-    val unratedText = stringResource(id = R.string.series_graph_unrated)
+    if (seasons.isEmpty() || maxEpisodeCount <= 0) return
 
-    Row(modifier = modifier.fillMaxWidth()) {
-        Column(
-            verticalArrangement = Arrangement.spacedBy(SeriesHeatmapDefaults.CellGap),
-            modifier = Modifier.width(SeriesHeatmapDefaults.SeasonLabelWidth)
-        ) {
-            Spacer(modifier = Modifier.height(SeriesHeatmapDefaults.HeaderRowHeight))
-            seasons.forEach { seasonRow ->
-                Box(
-                    contentAlignment = Alignment.CenterStart,
-                    modifier = Modifier
-                        .height(SeriesHeatmapDefaults.CellHeight)
-                        .fillMaxWidth()
-                ) {
-                    Text(
-                        text = stringResource(
-                            id = R.string.series_graph_season_short,
-                            seasonRow.seasonNumber
-                        ),
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = FontWeight.Bold,
-                            fontFeatureSettings = "tnum"
-                        ),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val density = LocalDensity.current
+    val horizontalScrollState = rememberScrollState()
+    val textMeasurer = rememberTextMeasurer()
+    val unratedText = stringResource(id = R.string.series_graph_unrated)
+    val seasonLabelPrefix = stringResource(id = R.string.series_graph_season_short)
+    val episodeLabelPrefix = stringResource(id = R.string.series_graph_episode_short)
+
+    val unratedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    val unratedContentColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+    val unratedBorderColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+    val selectedBorderColor = MaterialTheme.colorScheme.onSurface
+    val seasonTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val headerTextColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f)
+
+    val tierColorMap = remember(unratedContainerColor, unratedContentColor) {
+        mapOf(
+            EpisodeRatingTier.Masterpiece to SeriesHeatmapPalette.Masterpiece,
+            EpisodeRatingTier.Great to SeriesHeatmapPalette.Great,
+            EpisodeRatingTier.Good to SeriesHeatmapPalette.Good,
+            EpisodeRatingTier.Mixed to SeriesHeatmapPalette.Mixed,
+            EpisodeRatingTier.Low to SeriesHeatmapPalette.Low,
+            EpisodeRatingTier.Unrated to HeatmapCellColors(
+                unratedContainerColor,
+                unratedContentColor
+            )
+        )
+    }
+
+    val seasonLabelStyle = MaterialTheme.typography.labelMedium.copy(
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum",
+        color = seasonTextColor
+    )
+    val headerLabelStyle = MaterialTheme.typography.labelSmall.copy(
+        fontFeatureSettings = "tnum",
+        color = headerTextColor
+    )
+    val cellBaseStyle = MaterialTheme.typography.labelSmall.copy(
+        fontSize = 11.sp,
+        fontWeight = FontWeight.Bold,
+        fontFeatureSettings = "tnum"
+    )
+
+    val totalHeightDp = remember(seasons.size) {
+        SeriesHeatmapDefaults.HeaderRowHeight +
+                SeriesHeatmapDefaults.CellGap +
+                (SeriesHeatmapDefaults.CellHeight * seasons.size) +
+                (SeriesHeatmapDefaults.CellGap * (seasons.size - 1).coerceAtLeast(0))
+    }
+    val totalGridWidthDp = remember(maxEpisodeCount) {
+        (SeriesHeatmapDefaults.CellWidth * maxEpisodeCount) +
+                (SeriesHeatmapDefaults.CellGap * (maxEpisodeCount - 1).coerceAtLeast(0))
+    }
+
+    val cellWidthPx = with(density) { SeriesHeatmapDefaults.CellWidth.toPx() }
+    val cellHeightPx = with(density) { SeriesHeatmapDefaults.CellHeight.toPx() }
+    val headerHeightPx = with(density) { SeriesHeatmapDefaults.HeaderRowHeight.toPx() }
+    val cellGapPx = with(density) { SeriesHeatmapDefaults.CellGap.toPx() }
+    val columnStridePx = cellWidthPx + cellGapPx
+    val rowStridePx = cellHeightPx + cellGapPx
+    val topRowOffsetPx = headerHeightPx + cellGapPx
+
+    val seasonLayouts = remember(seasons, seasonLabelPrefix, seasonLabelStyle) {
+        seasons.map { seasonRow ->
+            textMeasurer.measure(
+                text = String.format(seasonLabelPrefix, seasonRow.seasonNumber),
+                style = seasonLabelStyle,
+                maxLines = 1
+            )
+        }
+    }
+    val headerLayouts = remember(maxEpisodeCount, episodeLabelPrefix, headerLabelStyle) {
+        (1..maxEpisodeCount).map { episodeIndex ->
+            textMeasurer.measure(
+                text = String.format(episodeLabelPrefix, episodeIndex),
+                style = headerLabelStyle,
+                maxLines = 1
+            )
+        }
+    }
+    val cellLayouts = remember(seasons, unratedText, cellBaseStyle, tierColorMap) {
+        val textCache = HashMap<Pair<String, Color>, TextLayoutResult>()
+        seasons.map { seasonRow ->
+            seasonRow.episodes.map { episodeCell ->
+                val label = episodeCell.formattedRating.ifEmpty { unratedText }
+                val textColor =
+                    (tierColorMap[episodeCell.tier] ?: SeriesHeatmapPalette.Low).contentColor
+                textCache.getOrPut(label to textColor) {
+                    textMeasurer.measure(
+                        text = label,
+                        style = cellBaseStyle.copy(color = textColor),
                         maxLines = 1
                     )
                 }
             }
         }
+    }
 
-        Spacer(modifier = Modifier.width(SeriesHeatmapDefaults.SeasonColumnGap))
-
-        Column(
-            verticalArrangement = Arrangement.spacedBy(SeriesHeatmapDefaults.CellGap),
+    Row(modifier = modifier.fillMaxWidth()) {
+        // Pinned season labels rendered in a single Canvas
+        Spacer(
             modifier = Modifier
-                .weight(1f)
-                .horizontalScroll(horizontalScrollState)
-        ) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(SeriesHeatmapDefaults.CellGap),
-                modifier = Modifier.height(SeriesHeatmapDefaults.HeaderRowHeight)
-            ) {
-                for (episodeIndex in 1..maxEpisodeCount) {
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.width(SeriesHeatmapDefaults.CellWidth)
-                    ) {
-                        Text(
-                            text = stringResource(
-                                id = R.string.series_graph_episode_short,
-                                episodeIndex
-                            ),
-                            style = MaterialTheme.typography.labelSmall.copy(
-                                fontFeatureSettings = "tnum"
-                            ),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.75f),
-                            textAlign = TextAlign.Center,
-                            maxLines = 1
-                        )
-                    }
-                }
-            }
-
-            seasons.forEach { seasonRow ->
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(SeriesHeatmapDefaults.CellGap)
-                ) {
-                    seasonRow.episodes.forEach { episodeCell ->
-                        val isSelected =
-                            selectedEpisode?.seasonNumber == episodeCell.seasonNumber &&
-                                    selectedEpisode.episodeNumber == episodeCell.episodeNumber
-                        HeatmapEpisodeCellItem(
-                            episodeCell = episodeCell,
-                            unratedText = unratedText,
-                            isSelected = isSelected,
-                            onClick = { onEpisodeSelected(episodeCell) }
-                        )
-                    }
-
-                    val emptySlotCount = maxEpisodeCount - seasonRow.episodes.size
-                    if (emptySlotCount > 0) {
-                        repeat(emptySlotCount) {
-                            Spacer(
-                                modifier = Modifier
-                                    .width(SeriesHeatmapDefaults.CellWidth)
-                                    .height(SeriesHeatmapDefaults.CellHeight)
+                .width(SeriesHeatmapDefaults.SeasonLabelWidth)
+                .height(totalHeightDp)
+                .drawWithCache {
+                    onDrawBehind {
+                        seasonLayouts.forEachIndexed { rowIndex, layoutResult ->
+                            val rowTop = topRowOffsetPx + rowIndex * rowStridePx
+                            drawText(
+                                textLayoutResult = layoutResult,
+                                topLeft = Offset(
+                                    x = 0f,
+                                    y = rowTop + (cellHeightPx - layoutResult.size.height) * 0.5f
+                                )
                             )
                         }
                     }
                 }
-            }
-        }
-    }
-}
-
-@Composable
-private fun HeatmapEpisodeCellItem(
-    episodeCell: HeatmapEpisodeCell,
-    unratedText: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    val cellColors = SeriesHeatmapPalette.colorsForTier(episodeCell.tier)
-    val cellDescription = if (episodeCell.tier != EpisodeRatingTier.Unrated) {
-        stringResource(
-            id = R.string.series_graph_cell_cd,
-            episodeCell.seasonNumber,
-            episodeCell.episodeNumber,
-            episodeCell.formattedRating
-        )
-    } else {
-        stringResource(
-            id = R.string.series_graph_cell_unrated_cd,
-            episodeCell.seasonNumber,
-            episodeCell.episodeNumber
-        )
-    }
-    val borderStroke = when {
-        isSelected -> BorderStroke(width = 2.dp, color = MaterialTheme.colorScheme.onSurface)
-        episodeCell.tier == EpisodeRatingTier.Unrated -> BorderStroke(
-            width = 0.5.dp,
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         )
 
-        else -> null
-    }
+        Spacer(modifier = Modifier.width(SeriesHeatmapDefaults.SeasonColumnGap))
 
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(SeriesHeatmapDefaults.CellCornerRadius),
-        color = cellColors.containerColor,
-        border = borderStroke,
-        modifier = Modifier
-            .width(SeriesHeatmapDefaults.CellWidth)
-            .height(SeriesHeatmapDefaults.CellHeight)
-            .semantics { contentDescription = cellDescription }
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Text(
-                text = episodeCell.formattedRating.ifEmpty { unratedText },
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFeatureSettings = "tnum"
-                ),
-                color = cellColors.contentColor,
-                textAlign = TextAlign.Center,
-                maxLines = 1
+        BoxWithConstraints(modifier = Modifier.weight(1f)) {
+            val viewportWidthPx = with(density) { maxWidth.toPx() }
+            val cornerRadiusPx = with(density) { SeriesHeatmapDefaults.CellCornerRadius.toPx() }
+            val cornerRadius = CornerRadius(x = cornerRadiusPx, y = cornerRadiusPx)
+            val cellSize = Size(width = cellWidthPx, height = cellHeightPx)
+            val unratedStrokeWidthPx = with(density) { 0.5.dp.toPx() }
+            val unratedInsetPx = unratedStrokeWidthPx * 0.5f
+            val unratedStroke = Stroke(width = unratedStrokeWidthPx)
+            val unratedBorderSize = Size(
+                width = cellWidthPx - unratedStrokeWidthPx,
+                height = cellHeightPx - unratedStrokeWidthPx
             )
+            val unratedCornerRadiusPx = (cornerRadiusPx - unratedInsetPx).coerceAtLeast(0f)
+            val unratedCornerRadius =
+                CornerRadius(x = unratedCornerRadiusPx, y = unratedCornerRadiusPx)
+
+            val selectedStrokeWidthPx = with(density) { 2.dp.toPx() }
+            val selectedInsetPx = selectedStrokeWidthPx * 0.5f
+            val selectedStroke = Stroke(width = selectedStrokeWidthPx)
+            val selectedBorderSize = Size(
+                width = cellWidthPx - selectedStrokeWidthPx,
+                height = cellHeightPx - selectedStrokeWidthPx
+            )
+            val selectedCornerRadiusPx = (cornerRadiusPx - selectedInsetPx).coerceAtLeast(0f)
+            val selectedCornerRadius =
+                CornerRadius(x = selectedCornerRadiusPx, y = selectedCornerRadiusPx)
+
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(horizontalScrollState)
+            ) {
+                Spacer(
+                    modifier = Modifier
+                        .width(totalGridWidthDp)
+                        .height(totalHeightDp)
+                        .pointerInput(seasons, maxEpisodeCount) {
+                            detectTapGestures { tapOffset ->
+                                val adjustedY = tapOffset.y - topRowOffsetPx
+                                if (adjustedY < 0f) return@detectTapGestures
+                                val rowIndex = (adjustedY / rowStridePx).toInt()
+                                val columnIndex = (tapOffset.x / columnStridePx).toInt()
+                                if (rowIndex !in seasons.indices) return@detectTapGestures
+                                val rowOffsetY = adjustedY - rowIndex * rowStridePx
+                                val colOffsetX = tapOffset.x - columnIndex * columnStridePx
+                                if (rowOffsetY > cellHeightPx || colOffsetX > cellWidthPx) return@detectTapGestures
+                                val tappedEpisode =
+                                    seasons[rowIndex].episodes.getOrNull(columnIndex)
+                                if (tappedEpisode != null) {
+                                    onEpisodeSelected(tappedEpisode)
+                                }
+                            }
+                        }
+                        .drawWithCache {
+                            onDrawBehind {
+                                val scrollX = horizontalScrollState.value.toFloat()
+                                val firstVisibleCol = ((scrollX - columnStridePx) / columnStridePx)
+                                    .toInt()
+                                    .coerceIn(0, maxEpisodeCount - 1)
+                                val lastVisibleCol =
+                                    ((scrollX + viewportWidthPx + columnStridePx) / columnStridePx)
+                                        .toInt()
+                                        .coerceIn(0, maxEpisodeCount - 1)
+                                val selectedEpisode = selectedEpisodeProvider()
+
+                                for (colIndex in firstVisibleCol..lastVisibleCol) {
+                                    val headerLayout = headerLayouts[colIndex]
+                                    val colLeft = colIndex * columnStridePx
+                                    drawText(
+                                        textLayoutResult = headerLayout,
+                                        topLeft = Offset(
+                                            x = colLeft + (cellWidthPx - headerLayout.size.width) * 0.5f,
+                                            y = (headerHeightPx - headerLayout.size.height) * 0.5f
+                                        )
+                                    )
+                                }
+
+                                seasons.forEachIndexed { rowIndex, seasonRow ->
+                                    val rowTop = topRowOffsetPx + rowIndex * rowStridePx
+                                    val rowMaxCol =
+                                        lastVisibleCol.coerceAtMost(seasonRow.episodes.lastIndex)
+                                    for (colIndex in firstVisibleCol..rowMaxCol) {
+                                        val episodeCell = seasonRow.episodes[colIndex]
+                                        val colLeft = colIndex * columnStridePx
+                                        val topLeft = Offset(x = colLeft, y = rowTop)
+                                        val cellColors = tierColorMap[episodeCell.tier]
+                                            ?: SeriesHeatmapPalette.Low
+
+                                        drawRoundRect(
+                                            color = cellColors.containerColor,
+                                            topLeft = topLeft,
+                                            size = cellSize,
+                                            cornerRadius = cornerRadius
+                                        )
+
+                                        val isSelected =
+                                            selectedEpisode?.seasonNumber == episodeCell.seasonNumber &&
+                                                    selectedEpisode.episodeNumber == episodeCell.episodeNumber
+                                        if (isSelected) {
+                                            drawRoundRect(
+                                                color = selectedBorderColor,
+                                                topLeft = Offset(
+                                                    x = colLeft + selectedInsetPx,
+                                                    y = rowTop + selectedInsetPx
+                                                ),
+                                                size = selectedBorderSize,
+                                                cornerRadius = selectedCornerRadius,
+                                                style = selectedStroke
+                                            )
+                                        } else if (episodeCell.tier == EpisodeRatingTier.Unrated) {
+                                            drawRoundRect(
+                                                color = unratedBorderColor,
+                                                topLeft = Offset(
+                                                    x = colLeft + unratedInsetPx,
+                                                    y = rowTop + unratedInsetPx
+                                                ),
+                                                size = unratedBorderSize,
+                                                cornerRadius = unratedCornerRadius,
+                                                style = unratedStroke
+                                            )
+                                        }
+
+                                        val textLayout = cellLayouts[rowIndex][colIndex]
+                                        drawText(
+                                            textLayoutResult = textLayout,
+                                            topLeft = Offset(
+                                                x = colLeft + (cellWidthPx - textLayout.size.width) * 0.5f,
+                                                y = rowTop + (cellHeightPx - textLayout.size.height) * 0.5f
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                )
+            }
         }
     }
 }
@@ -505,16 +608,13 @@ internal fun SelectedEpisodeDetailRow(
                     )
                     Text(
                         text = episodeCell.title,
-                        style = MaterialTheme.typography.titleSmall.copy(
-                            fontWeight = FontWeight.SemiBold
-                        ),
+                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f)
                     )
                 }
-
                 if (metadataText.isNotEmpty()) {
                     Text(
                         text = metadataText,
@@ -537,9 +637,7 @@ internal fun SelectedEpisodeDetailRow(
 }
 
 @Composable
-internal fun SeriesHeatmapShimmer(
-    modifier: Modifier = Modifier
-) {
+internal fun SeriesHeatmapShimmer(modifier: Modifier = Modifier) {
     Surface(
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.surfaceContainer,

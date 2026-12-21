@@ -10,10 +10,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -222,7 +220,7 @@ private fun SeriesHeatmapSuccessCard(
                 EpisodeHeatmapGrid(
                     seasons = heatmap.seasons,
                     maxEpisodeCount = heatmap.maxEpisodeCount,
-                    selectedEpisode = selectedEpisode,
+                    selectedEpisodeProvider = { selectedEpisode },
                     onEpisodeSelected = { tappedEpisode ->
                         selectedEpisode = if (
                             selectedEpisode?.seasonNumber == tappedEpisode.seasonNumber &&
@@ -302,18 +300,15 @@ private fun SeriesMetricsStrip(
     val showTopSeason = heatmap.seasons.size >= 2 && topSeason != null
 
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .height(IntrinsicSize.Min)
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.fillMaxWidth()
     ) {
         if (bestEpisode != null) {
             val bestTierColors = SeriesHeatmapPalette.colorsForTier(bestEpisode.tier)
             Surface(
                 onClick = { onSelectBestEpisode(bestEpisode) },
                 color = Color.Transparent,
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
+                modifier = Modifier.weight(1f)
             ) {
                 Column(
                     verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -364,9 +359,8 @@ private fun SeriesMetricsStrip(
 
         Box(
             modifier = Modifier
-                .fillMaxHeight()
-                .padding(vertical = 10.dp)
                 .width(1.dp)
+                .height(32.dp)
                 .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f))
         )
 
@@ -374,7 +368,6 @@ private fun SeriesMetricsStrip(
             contentAlignment = Alignment.CenterStart,
             modifier = Modifier
                 .weight(1f)
-                .fillMaxHeight()
                 .padding(horizontal = MaterialTheme.spacing.medium, vertical = 12.dp)
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
