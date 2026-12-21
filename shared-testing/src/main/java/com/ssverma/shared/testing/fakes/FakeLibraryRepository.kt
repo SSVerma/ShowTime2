@@ -117,6 +117,40 @@ class FakeLibraryRepository : LibraryRepository {
         return !wasInWatchlist
     }
 
+    override suspend fun addAllToWatchlist(items: List<SavedMediaItem>): List<Int> {
+        if (items.isEmpty()) return emptyList()
+        val current = watchlist.value.toMutableMap()
+        val now = System.currentTimeMillis()
+        val addedIds = mutableListOf<Int>()
+        items.distinctBy { item -> item.mediaId }.forEach { item ->
+            if (!current.containsKey(item.mediaId)) {
+                current[item.mediaId] = item.copy(
+                    addedAt = if (item.addedAt > 0L) item.addedAt else now
+                )
+                addedIds.add(item.mediaId)
+            }
+        }
+        if (addedIds.isNotEmpty()) {
+            watchlist.value = current
+        }
+        return addedIds
+    }
+
+    override suspend fun removeAllFromWatchlist(mediaIds: List<Int>): Int {
+        if (mediaIds.isEmpty()) return 0
+        val current = watchlist.value.toMutableMap()
+        var removedCount = 0
+        mediaIds.distinct().forEach { mediaId ->
+            if (current.remove(mediaId) != null) {
+                removedCount++
+            }
+        }
+        if (removedCount > 0) {
+            watchlist.value = current
+        }
+        return removedCount
+    }
+
     override suspend fun deleteWatchlist(mediaId: Int) {
         val current = watchlist.value.toMutableMap()
         current.remove(mediaId)

@@ -161,6 +161,53 @@ class LibraryRepositoryImpl @Inject constructor(
         return result
     }
 
+    override suspend fun addAllToWatchlist(items: List<SavedMediaItem>): List<Int> {
+        if (items.isEmpty()) return emptyList()
+
+        val existingIds = watchlistDao.getAllWatchlist().mapTo(mutableSetOf()) { entity ->
+            entity.mediaId
+        }
+        val now = System.currentTimeMillis()
+        val entitiesToInsert = items
+            .distinctBy { item -> item.mediaId }
+            .filterNot { item -> item.mediaId in existingIds }
+            .map { item ->
+                WatchlistEntity(
+                    mediaId = item.mediaId,
+                    mediaType = item.mediaType.toStorageKey(),
+                    title = item.title,
+                    posterImageUrl = item.posterImageUrl,
+                    backdropImageUrl = item.backdropImageUrl,
+                    voteAvg = item.voteAvg,
+                    releaseDate = item.releaseDate,
+                    addedAt = if (item.addedAt > 0L) item.addedAt else now
+                )
+            }
+
+        if (entitiesToInsert.isEmpty()) return emptyList()
+
+        watchlistDao.insertAll(entitiesToInsert)
+        widgetSyncNotifier?.notifyWidgetDataChanged()
+        return entitiesToInsert.map { entity -> entity.mediaId }
+    }
+
+    override suspend fun removeAllFromWatchlist(mediaIds: List<Int>): Int {
+        val uniqueIds = mediaIds.distinct()
+        if (uniqueIds.isEmpty()) return 0
+
+        val existingIds = watchlistDao.getAllWatchlist().mapTo(mutableSetOf()) { entity ->
+            entity.mediaId
+        }
+        val idsToDelete = uniqueIds.filter { mediaId -> mediaId in existingIds }
+        if (idsToDelete.isEmpty()) return 0
+
+        idsToDelete.chunked(BATCH_DELETE_CHUNK_SIZE).forEach { chunk ->
+            watchlistDao.deleteWatchlistByIds(chunk)
+        }
+        widgetSyncNotifier?.notifyWidgetDataChanged()
+        return idsToDelete.size
+    }
+
     override suspend fun deleteWatchlist(mediaId: Int) {
         watchlistDao.deleteWatchlistById(mediaId)
         widgetSyncNotifier?.notifyWidgetDataChanged()
@@ -823,6 +870,10 @@ class LibraryRepositoryImpl @Inject constructor(
         "tv" -> MediaType.Tv
         "person" -> MediaType.Person
         else -> MediaType.Unknown
+    }
+
+    private companion object {
+        const val BATCH_DELETE_CHUNK_SIZE = 500
     }
 }
 

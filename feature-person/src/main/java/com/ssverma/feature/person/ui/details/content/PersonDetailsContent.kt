@@ -46,6 +46,8 @@ import com.ssverma.feature.person.analytics.PersonAnalyticsEvent
 import com.ssverma.feature.person.analytics.PersonAnalyticsScreenName
 import com.ssverma.feature.person.analytics.PersonAnalyticsValues
 import com.ssverma.feature.person.ui.common.PersonDetailUiState
+import com.ssverma.feature.person.ui.details.FilmographyCompletionUiState
+import com.ssverma.feature.person.ui.details.component.FilmographyCompletionCard
 import com.ssverma.feature.person.ui.details.component.PersonDetailsBackdropHeader
 import com.ssverma.feature.person.ui.details.component.PersonHighlightsCard
 import com.ssverma.feature.person.ui.details.component.PersonKnownForShelf
@@ -68,6 +70,9 @@ fun PersonDetailsContent(
     initialName: String?,
     initialImageUrl: String?,
     personState: PersonDetailUiState,
+    filmographyCompletionState: FilmographyCompletionUiState,
+    onAddRemainingToWatchlist: (MediaType) -> Unit,
+    onRemoveQueuedFromWatchlist: (MediaType) -> Unit,
     onRetry: () -> Unit,
     onBackPress: () -> Unit,
     openImagePage: (Int) -> Unit,
@@ -268,6 +273,28 @@ fun PersonDetailsContent(
                     )
                 }
 
+                val activeCompletionStats = filmographyCompletionState.statsFor(selectedMediaType)
+                if (activeCompletionStats != null) {
+                    item(
+                        key = "filmography_completion_card",
+                        contentType = "filmography_completion_card"
+                    ) {
+                        FilmographyCompletionCard(
+                            stats = activeCompletionStats,
+                            isBatchOperationInProgress = filmographyCompletionState.activeBatchMediaType == selectedMediaType,
+                            onAddRemainingToWatchlist = {
+                                onAddRemainingToWatchlist(selectedMediaType)
+                            },
+                            onRemoveQueuedFromWatchlist = {
+                                onRemoveQueuedFromWatchlist(selectedMediaType)
+                            },
+                            modifier = Modifier
+                                .padding(horizontal = MaterialTheme.spacing.medium)
+                                .padding(bottom = MaterialTheme.spacing.small)
+                        )
+                    }
+                }
+
                 val mediaList = person.mediaByType[selectedMediaType] ?: emptyList()
 
                 itemsIndexed(
@@ -275,10 +302,16 @@ fun PersonDetailsContent(
                     key = { index, media -> "${media.id}_${media.character}_${media.job}_$index" },
                     contentType = { _, _ -> "person_timeline_item" }
                 ) { index, media ->
+                    val isWatched = filmographyCompletionState.isWatched(media)
+                    val isInWatchlist =
+                        !isWatched && filmographyCompletionState.isInWatchlist(media)
+
                     PersonTimelineItem(
                         media = media,
                         isFirstItem = index == 0,
                         isLastItem = index == mediaList.lastIndex,
+                        isWatched = isWatched,
+                        isInWatchlist = isInWatchlist,
                         onInfoIconClick = { clickedMediaInfo = media.overview },
                         openMovieDetails = { movieId ->
                             analytics.logEvent(

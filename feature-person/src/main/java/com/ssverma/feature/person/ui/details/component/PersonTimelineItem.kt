@@ -19,9 +19,12 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Movie
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tv
+import coil.size.Size
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -57,7 +60,9 @@ fun PersonTimelineItem(
     openTvShowDetails: (tvShowId: Int) -> Unit,
     modifier: Modifier = Modifier,
     isFirstItem: Boolean = false,
-    isLastItem: Boolean = false
+    isLastItem: Boolean = false,
+    isWatched: Boolean = false,
+    isInWatchlist: Boolean = false
 ) {
     val year = media.releaseDate?.year?.toString()
         ?: media.displayReleaseDate?.takeLast(4)?.takeIf { it.all { c -> c.isDigit() } }
@@ -196,6 +201,7 @@ fun PersonTimelineItem(
                             url = media.posterImageUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
+                            targetSize = TimelinePosterTargetSize,
                             modifier = Modifier.clip(RoundedCornerShape(10.dp))
                         )
                     } else {
@@ -310,6 +316,31 @@ fun PersonTimelineItem(
                     }
                 }
 
+                if (isWatched || isInWatchlist) {
+                    Icon(
+                        imageVector = if (isWatched) {
+                            Icons.Rounded.CheckCircle
+                        } else {
+                            Icons.Rounded.Bookmark
+                        },
+                        contentDescription = stringResource(
+                            id = if (isWatched) {
+                                R.string.filmography_timeline_watched_cd
+                            } else {
+                                R.string.filmography_timeline_watchlisted_cd
+                            }
+                        ),
+                        tint = if (isWatched) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.secondary
+                        },
+                        modifier = Modifier
+                            .padding(end = MaterialTheme.spacing.extraSmall)
+                            .size(TimelineStatusIconSize)
+                    )
+                }
+
                 if (media.overview.isNotBlank()) {
                     IconButton(
                         onClick = onInfoIconClick,
@@ -327,3 +358,6 @@ fun PersonTimelineItem(
         }
     }
 }
+
+private val TimelinePosterTargetSize = Size(156, 234)
+private val TimelineStatusIconSize = 18.dp

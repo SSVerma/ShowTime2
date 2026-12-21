@@ -10,6 +10,7 @@ import com.ssverma.shared.data.local.db.entity.CustomPosterEntity
 import com.ssverma.shared.data.local.db.entity.FavoriteEntity
 import com.ssverma.shared.data.local.db.entity.WatchlistEntity
 import com.ssverma.shared.domain.model.MediaType
+import com.ssverma.shared.domain.model.library.SavedMediaItem
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -226,5 +227,93 @@ class LibraryRepositoryTest {
             .isEqualTo("https://image.tmdb.org/t/p/w500/custom.jpg")
         assertThat(watchlistSnapshot.first().posterImageUrl)
             .isEqualTo("https://image.tmdb.org/t/p/w500/custom.jpg")
+    }
+
+    @Test
+    fun `addAllToWatchlist inserts only missing distinct items in one batch`() = runTest {
+        coEvery { mockWatchlistDao.getAllWatchlist() } returns listOf(
+            WatchlistEntity(
+                mediaId = 10,
+                mediaType = "movie",
+                title = "Existing",
+                posterImageUrl = "/existing.jpg",
+                backdropImageUrl = "",
+                voteAvg = 7.5f,
+                releaseDate = "2020-01-01"
+            )
+        )
+
+        val addedIds = repository.addAllToWatchlist(
+            listOf(
+                SavedMediaItem(
+                    mediaId = 10,
+                    mediaType = MediaType.Movie,
+                    title = "Existing",
+                    posterImageUrl = "/existing.jpg",
+                    backdropImageUrl = "",
+                    voteAvg = 7.5f,
+                    releaseDate = "2020-01-01",
+                    addedAt = 100L
+                ),
+                SavedMediaItem(
+                    mediaId = 20,
+                    mediaType = MediaType.Movie,
+                    title = "New Film",
+                    posterImageUrl = "/new.jpg",
+                    backdropImageUrl = "/new_bg.jpg",
+                    voteAvg = 8.4f,
+                    releaseDate = "2024-05-01",
+                    addedAt = 0L
+                ),
+                SavedMediaItem(
+                    mediaId = 20,
+                    mediaType = MediaType.Movie,
+                    title = "Duplicate New Film",
+                    posterImageUrl = "/new.jpg",
+                    backdropImageUrl = "/new_bg.jpg",
+                    voteAvg = 8.4f,
+                    releaseDate = "2024-05-01",
+                    addedAt = 0L
+                )
+            )
+        )
+
+        assertThat(addedIds).containsExactly(20)
+        coVerify(exactly = 1) {
+            mockWatchlistDao.insertAll(
+                match { entities ->
+                    entities.size == 1 && entities.first().mediaId == 20 && entities.first().mediaType == "movie"
+                }
+            )
+        }
+    }
+
+    @Test
+    fun `removeAllFromWatchlist deletes only existing matching ids`() = runTest {
+        coEvery { mockWatchlistDao.getAllWatchlist() } returns listOf(
+            WatchlistEntity(
+                mediaId = 10,
+                mediaType = "movie",
+                title = "Existing",
+                posterImageUrl = "/existing.jpg",
+                backdropImageUrl = "",
+                voteAvg = 7.5f,
+                releaseDate = "2020-01-01"
+            ),
+            WatchlistEntity(
+                mediaId = 30,
+                mediaType = "movie",
+                title = "Another",
+                posterImageUrl = "/another.jpg",
+                backdropImageUrl = "",
+                voteAvg = 8.0f,
+                releaseDate = "2022-01-01"
+            )
+        )
+
+        val removedCount = repository.removeAllFromWatchlist(listOf(10, 99, 10))
+
+        assertThat(removedCount).isEqualTo(1)
+        coVerify(exactly = 1) { mockWatchlistDao.deleteWatchlistByIds(listOf(10)) }
     }
 }

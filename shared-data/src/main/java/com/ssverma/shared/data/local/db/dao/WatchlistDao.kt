@@ -33,6 +33,9 @@ interface WatchlistDao {
     @Query("DELETE FROM watchlist WHERE mediaId = :mediaId")
     suspend fun deleteWatchlistById(mediaId: Int)
 
+    @Query("DELETE FROM watchlist WHERE mediaId IN (:mediaIds)")
+    suspend fun deleteWatchlistByIds(mediaIds: List<Int>)
+
     @Query("DELETE FROM watchlist")
     suspend fun clearWatchlist()
 

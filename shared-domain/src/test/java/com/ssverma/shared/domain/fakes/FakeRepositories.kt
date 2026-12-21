@@ -182,6 +182,32 @@ class FakeLibraryRepository : LibraryRepository {
         }
     }
 
+    override suspend fun addAllToWatchlist(items: List<SavedMediaItem>): List<Int> {
+        if (items.isEmpty()) return emptyList()
+        val addedIds = mutableListOf<Int>()
+        watchlist.update { currentList ->
+            val existingIds = currentList.mapTo(mutableSetOf()) { item -> item.mediaId }
+            val additions = items
+                .distinctBy { item -> item.mediaId }
+                .filterNot { item -> item.mediaId in existingIds }
+            addedIds.addAll(additions.map { item -> item.mediaId })
+            currentList + additions
+        }
+        return addedIds
+    }
+
+    override suspend fun removeAllFromWatchlist(mediaIds: List<Int>): Int {
+        val uniqueIds = mediaIds.toSet()
+        if (uniqueIds.isEmpty()) return 0
+        var removedCount = 0
+        watchlist.update { currentList ->
+            val remaining = currentList.filterNot { item -> item.mediaId in uniqueIds }
+            removedCount = currentList.size - remaining.size
+            remaining
+        }
+        return removedCount
+    }
+
     override suspend fun deleteWatchlist(mediaId: Int) {
         watchlist.update { list -> list.filterNot { it.mediaId == mediaId } }
     }

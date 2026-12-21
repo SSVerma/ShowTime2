@@ -19,4 +19,6 @@ dependencies {
     implementation(projects.featureLibraryNavigation)
 
     implementation(libs.compose.constraintlayout)
+
+    testImplementation(projects.sharedTesting)
 }

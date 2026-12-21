@@ -38,6 +38,10 @@ interface LibraryRepository {
         releaseDate: String
     ): Boolean
 
+    suspend fun addAllToWatchlist(items: List<SavedMediaItem>): List<Int>
+
+    suspend fun removeAllFromWatchlist(mediaIds: List<Int>): Int
+
     suspend fun deleteWatchlist(mediaId: Int)
 
     fun isWatchedFlow(mediaId: Int): Flow<Boolean>

@@ -51,4 +51,72 @@
     <string name="person_share_text">Explore the filmography and profile of %1$s on ShowTime: %2$s</string>
     <string name="person_share_cd">Share person profile</string>
     <string name="person_popularity_rank">#%1$d Trending</string>
+
+    <!-- Filmography Completion Tracker -->
+    <string name="filmography_movie_progress_title">Movie progress</string>
+    <string name="filmography_tv_progress_title">TV progress</string>
+    <string name="filmography_complete_title">Filmography complete</string>
+    <string name="filmography_progress_percent">%1$d%%</string>
+    <string name="filmography_progress_under_one_percent">&lt;1%</string>
+    <string name="filmography_badge_completionist">Completionist</string>
+    <string name="filmography_badge_superfan">Superfan</string>
+    <string name="filmography_badge_fan">Fan</string>
+    <string name="filmography_badge_rising">Rising</string>
+    <plurals name="filmography_watched_movies_progress">
+        <item quantity="one">Watched %1$d of %2$d released film</item>
+        <item quantity="other">Watched %1$d of %2$d released films</item>
+    </plurals>
+    <plurals name="filmography_watched_tv_progress">
+        <item quantity="one">Watched %1$d of %2$d released show</item>
+        <item quantity="other">Watched %1$d of %2$d released shows</item>
+    </plurals>
+    <plurals name="filmography_upcoming_count">
+        <item quantity="one">%1$d upcoming</item>
+        <item quantity="other">%1$d upcoming</item>
+    </plurals>
+    <plurals name="filmography_queued_count">
+        <item quantity="one">%1$d in watchlist</item>
+        <item quantity="other">%1$d in watchlist</item>
+    </plurals>
+    <plurals name="filmography_add_remaining_to_watchlist">
+        <item quantity="one">Add %1$d to Watchlist</item>
+        <item quantity="other">Add %1$d to Watchlist</item>
+    </plurals>
+    <string name="filmography_all_unwatched_queued">All released queued</string>
+    <string name="filmography_all_released_watched">Every released title watched</string>
+    <string name="filmography_timeline_watched_cd">Watched</string>
+    <string name="filmography_timeline_watchlisted_cd">In watchlist</string>
+    <plurals name="filmography_watchlist_added_message">
+        <item quantity="one">Added %1$d title to Watchlist</item>
+        <item quantity="other">Added %1$d titles to Watchlist</item>
+    </plurals>
+    <plurals name="filmography_watchlist_removed_message">
+        <item quantity="one">Removed %1$d title from Watchlist</item>
+        <item quantity="other">Removed %1$d titles from Watchlist</item>
+    </plurals>
+    <plurals name="filmography_remove_from_watchlist">
+        <item quantity="one">Remove %1$d</item>
+        <item quantity="other">Remove %1$d</item>
+    </plurals>
+    <string name="filmography_watchlist_already_added">All released titles are already in your Watchlist</string>
+    <string name="filmography_action_undo">Undo</string>
+    <string name="filmography_action_cancel">Cancel</string>
+    <string name="filmography_action_add">Add</string>
+    <string name="filmography_action_remove">Remove</string>
+    <plurals name="filmography_confirm_add_title">
+        <item quantity="one">Add %1$d title to Watchlist?</item>
+        <item quantity="other">Add %1$d titles to Watchlist?</item>
+    </plurals>
+    <plurals name="filmography_confirm_add_message">
+        <item quantity="one">This will add %1$d unwatched released title from this filmography to your Watchlist.</item>
+        <item quantity="other">This will add %1$d unwatched released titles from this filmography to your Watchlist.</item>
+    </plurals>
+    <plurals name="filmography_confirm_remove_title">
+        <item quantity="one">Remove %1$d title from Watchlist?</item>
+        <item quantity="other">Remove %1$d titles from Watchlist?</item>
+    </plurals>
+    <plurals name="filmography_confirm_remove_message">
+        <item quantity="one">This removes %1$d unwatched title from this filmography from your Watchlist, including any added individually.</item>
+        <item quantity="other">This removes %1$d unwatched titles from this filmography from your Watchlist, including any added individually.</item>
+    </plurals>
 </resources>
