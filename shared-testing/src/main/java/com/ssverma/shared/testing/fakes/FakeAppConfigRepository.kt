@@ -147,7 +147,7 @@ class FakeAppConfigRepository(
         _isWhatsNewEnabled.value = enabled
     }
 
-    private val _whatsNewCampaignId = MutableStateFlow("2.1.0")
+    private val _whatsNewCampaignId = MutableStateFlow("2.2.0")
     override val whatsNewCampaignId: Flow<String> = _whatsNewCampaignId.asStateFlow()
 
     fun setWhatsNewCampaignId(campaignId: String) {

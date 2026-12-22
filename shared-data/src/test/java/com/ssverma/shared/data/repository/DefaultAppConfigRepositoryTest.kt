@@ -106,17 +106,17 @@ class DefaultAppConfigRepositoryTest {
     }
 
     @Test
-    fun `whatsNewCampaignId observes versioned 2_1 remote config key with 2_1_0 default`() =
+    fun `whatsNewCampaignId observes versioned 2_2 remote config key with 2_2_0 default`() =
         runTest {
             every {
                 mockAppConfigProvider.observeString(
-                    "whats_new_campaign_id_2_1",
+                    "whats_new_campaign_id_2_2",
                     DefaultAppConfigRepository.DEFAULT_WHATS_NEW_CAMPAIGN_ID
                 )
-            } returns MutableStateFlow("2.1.0")
+            } returns MutableStateFlow("2.2.0")
 
             val campaignId = repository.whatsNewCampaignId.first()
-            assertThat(campaignId).isEqualTo("2.1.0")
+            assertThat(campaignId).isEqualTo("2.2.0")
         }
 
     @Test

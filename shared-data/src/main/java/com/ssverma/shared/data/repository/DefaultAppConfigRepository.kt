@@ -234,7 +234,7 @@ class DefaultAppConfigRepository @Inject constructor(
 
     override val whatsNewCampaignId: Flow<String>
         get() = appConfigProvider.observeString(
-            "whats_new_campaign_id_2_1",
+            "whats_new_campaign_id_2_2",
             DEFAULT_WHATS_NEW_CAMPAIGN_ID
         )
 
@@ -264,7 +264,7 @@ class DefaultAppConfigRepository @Inject constructor(
     }
 
     companion object {
-        const val DEFAULT_WHATS_NEW_CAMPAIGN_ID = "2.1.0"
+        const val DEFAULT_WHATS_NEW_CAMPAIGN_ID = "2.2.0"
 
         private val FourFavoritesJsonKey =
             stringPreferencesKey("four_favorites_json")
