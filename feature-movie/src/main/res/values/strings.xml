@@ -127,4 +127,20 @@
     <string name="show_more">Show more</string>
     <string name="show_less">Show less</string>
     <string name="cinema_challenge_obscured_tap_hint">Top frame obscured • Tap to reveal</string>
+
+    <!-- Post-Credits Scene Community Badge -->
+    <string name="post_credits_title">Post-Credits Scene?</string>
+    <string name="post_credits_no_votes_yet">Watched it? Help fellow moviegoers know.</string>
+    <string name="post_credits_compact_prompt">Post-credits scene? Tap to report</string>
+    <string name="post_credits_expand_cd">Show post-credits voting options</string>
+    <string name="post_credits_collapse_cd">Hide post-credits voting options</string>
+    <string name="post_credits_consensus_yes">Yes — stay in your seat (%1$d%%)</string>
+    <string name="post_credits_consensus_no">No extra scene (%1$d%%)</string>
+    <string name="post_credits_option_mid">Mid-Credits</string>
+    <string name="post_credits_option_post">After End</string>
+    <string name="post_credits_option_none">None</string>
+    <plurals name="post_credits_votes_count">
+        <item quantity="one">%1$d vote</item>
+        <item quantity="other">%1$d votes</item>
+    </plurals>
 </resources>

@@ -79,6 +79,7 @@ class MovieDetailsCustomPosterTest {
             movieCollectionUseCase = movieCollectionUseCase,
             getMediaReactionsUseCase = mockk(relaxed = true),
             toggleMediaReactionUseCase = mockk(relaxed = true),
+            votePostCreditsUseCase = mockk(relaxed = true),
             getDiscussionsUseCase = mockk(relaxed = true),
             postCommentUseCase = mockk(relaxed = true),
             editCommentUseCase = mockk(relaxed = true),

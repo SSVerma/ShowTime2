@@ -40,6 +40,8 @@ import com.ssverma.shared.domain.model.community.EditCommentParams
 import com.ssverma.shared.domain.model.community.MediaReactionTag
 import com.ssverma.shared.domain.model.community.MediaReactions
 import com.ssverma.shared.domain.model.community.PostCommentParams
+import com.ssverma.shared.domain.model.community.PostCreditsOption
+import com.ssverma.shared.domain.model.community.PostCreditsSummary
 import com.ssverma.shared.domain.model.community.PublishCustomListParams
 import com.ssverma.shared.domain.model.community.ReportCommentParams
 import com.ssverma.shared.domain.model.community.ReportCommunityListParams
@@ -161,10 +163,21 @@ class CommunityRepositoryImpl @Inject constructor(
         ConcurrentHashMap<String, Long>()
 
     private val cachedAggregateReactions =
-        ConcurrentHashMap<String, Pair<Map<MediaReactionTag, Int>, Int>>()
+        ConcurrentHashMap<String, CachedAggregateReactions>()
 
     private val cachedUserReactions =
-        ConcurrentHashMap<String, Set<MediaReactionTag>>()
+        ConcurrentHashMap<String, CachedUserReactions>()
+
+    private data class CachedAggregateReactions(
+        val tagCounts: Map<MediaReactionTag, Int> = emptyMap(),
+        val totalReactions: Int = 0,
+        val postCredits: PostCreditsSummary = PostCreditsSummary.Empty
+    )
+
+    private data class CachedUserReactions(
+        val selectedTags: Set<MediaReactionTag> = emptySet(),
+        val postCreditsVote: PostCreditsOption? = null
+    )
 
     private val optimisticDailyPollCache =
         ConcurrentHashMap<String, MutableStateFlow<DailyPoll>>()
@@ -480,7 +493,7 @@ class CommunityRepositoryImpl @Inject constructor(
                     isFromCache = true,
                     durationMs = 0L
                 )
-                trySend(cachedAggregateReactions[mediaKey] ?: Pair(emptyMap(), 0))
+                trySend(cachedAggregateReactions[mediaKey] ?: CachedAggregateReactions())
             }
 
             val docRef = firestore.collection(colMediaReactions).document(mediaKey)
@@ -520,12 +533,26 @@ class CommunityRepositoryImpl @Inject constructor(
                     val totalReactions = (snapshot.getLong("totalReactions"))?.toInt()
                         ?: parsedTagCounts.values.sum()
 
-                    val result = Pair(parsedTagCounts, totalReactions)
+                    val rawPostCredits = snapshot.get("postCredits") as? Map<*, *>
+                    val parsedPostCredits = PostCreditsSummary(
+                        midCreditsCount = (rawPostCredits?.get(PostCreditsOption.MID_CREDITS.key) as? Number)
+                            ?.toInt()?.coerceAtLeast(0) ?: 0,
+                        postCreditsCount = (rawPostCredits?.get(PostCreditsOption.POST_CREDITS.key) as? Number)
+                            ?.toInt()?.coerceAtLeast(0) ?: 0,
+                        noneCount = (rawPostCredits?.get(PostCreditsOption.NONE.key) as? Number)
+                            ?.toInt()?.coerceAtLeast(0) ?: 0
+                    )
+
+                    val result = CachedAggregateReactions(
+                        tagCounts = parsedTagCounts,
+                        totalReactions = totalReactions,
+                        postCredits = parsedPostCredits
+                    )
                     cachedAggregateReactions[mediaKey] = result
                     reactionsFetchTimestamps[mediaKey] = System.currentTimeMillis()
                     trySend(result)
                 } else {
-                    val result = Pair(emptyMap<MediaReactionTag, Int>(), 0)
+                    val result = CachedAggregateReactions()
                     cachedAggregateReactions[mediaKey] = result
                     reactionsFetchTimestamps[mediaKey] = System.currentTimeMillis()
                     trySend(result)
@@ -548,7 +575,7 @@ class CommunityRepositoryImpl @Inject constructor(
                     isFromCache = true,
                     durationMs = 0L
                 )
-                trySend(cachedUserReactions[userDocKey] ?: emptySet())
+                trySend(cachedUserReactions[userDocKey] ?: CachedUserReactions())
             }
 
             val docRef = firestore.collection(colUserMediaReactions).document(userDocKey)
@@ -579,12 +606,19 @@ class CommunityRepositoryImpl @Inject constructor(
                     val selectedTags = rawSelectedTags?.mapNotNull {
                         MediaReactionTag.fromTagKey(it.toString())
                     }?.toSet() ?: emptySet()
+                    val postCreditsVote =
+                        PostCreditsOption.fromKey(snapshot.getString("postCreditsVote"))
 
-                    cachedUserReactions[userDocKey] = selectedTags
-                    trySend(selectedTags)
+                    val userReactions = CachedUserReactions(
+                        selectedTags = selectedTags,
+                        postCreditsVote = postCreditsVote
+                    )
+                    cachedUserReactions[userDocKey] = userReactions
+                    trySend(userReactions)
                 } else {
-                    cachedUserReactions[userDocKey] = emptySet()
-                    trySend(emptySet())
+                    val emptyUserReactions = CachedUserReactions()
+                    cachedUserReactions[userDocKey] = emptyUserReactions
+                    trySend(emptyUserReactions)
                 }
             }
             awaitClose { listener.remove() }
@@ -598,28 +632,36 @@ class CommunityRepositoryImpl @Inject constructor(
             aggregateFlow,
             userReactionFlow,
             remoteEnabledFlow
-        ) { optimistic, (firestoreTagCounts, firestoreTotal), firestoreUserTags, isRemotelyEnabled ->
+        ) { optimistic, aggregate, userState, isRemotelyEnabled ->
             if (!isRemotelyEnabled) {
                 return@combine MediaReactions.empty(mediaType = mediaType, mediaId = mediaId)
                     .copy(isEnabled = false)
             }
 
-            val mergedTagCounts = if (firestoreTagCounts.isNotEmpty()) {
-                firestoreTagCounts
+            val mergedTagCounts = if (aggregate.tagCounts.isNotEmpty()) {
+                aggregate.tagCounts
             } else {
                 optimistic.tagCounts
             }
 
-            val mergedTotal = if (firestoreTotal > 0) {
-                firestoreTotal
+            val mergedTotal = if (aggregate.totalReactions > 0) {
+                aggregate.totalReactions
             } else {
                 optimistic.totalReactions
             }
 
-            val mergedUserTags = if (firestoreUserTags.isNotEmpty()) {
-                firestoreUserTags
+            val mergedUserTags = if (userState.selectedTags.isNotEmpty()) {
+                userState.selectedTags
             } else {
                 optimistic.userSelectedTags
+            }
+
+            val mergedPostCredits = if (aggregate.postCredits.hasConsensus) {
+                aggregate.postCredits.copy(userVote = userState.postCreditsVote)
+            } else {
+                optimistic.postCredits.copy(
+                    userVote = userState.postCreditsVote ?: optimistic.postCredits.userVote
+                )
             }
 
             MediaReactions(
@@ -628,6 +670,7 @@ class CommunityRepositoryImpl @Inject constructor(
                 tagCounts = mergedTagCounts,
                 totalReactions = mergedTotal,
                 userSelectedTags = mergedUserTags,
+                postCredits = mergedPostCredits,
                 isEnabled = isRemotelyEnabled
             )
         }
@@ -680,9 +723,7 @@ class CommunityRepositoryImpl @Inject constructor(
                 current.totalReactions + 1
             }
 
-            val optimisticUpdated = MediaReactions(
-                mediaType = mediaType,
-                mediaId = mediaId,
+            val optimisticUpdated = current.copy(
                 tagCounts = newTagCounts,
                 totalReactions = newTotal,
                 userSelectedTags = newSelectedTags
@@ -692,8 +733,15 @@ class CommunityRepositoryImpl @Inject constructor(
             optimisticFlow.value = optimisticUpdated
 
             // Update in-memory session cache
-            cachedAggregateReactions[mediaKey] = Pair(newTagCounts, newTotal)
-            cachedUserReactions[userDocKey] = newSelectedTags
+            cachedAggregateReactions[mediaKey] = CachedAggregateReactions(
+                tagCounts = newTagCounts,
+                totalReactions = newTotal,
+                postCredits = current.postCredits.copy(userVote = null)
+            )
+            cachedUserReactions[userDocKey] = CachedUserReactions(
+                selectedTags = newSelectedTags,
+                postCreditsVote = current.postCredits.userVote
+            )
             reactionsFetchTimestamps[mediaKey] = System.currentTimeMillis()
 
             // Background Firestore Batch Update
@@ -733,6 +781,84 @@ class CommunityRepositoryImpl @Inject constructor(
 
             Result.Success(optimisticUpdated)
         } catch (e: Exception) {
+            Result.Error(Failure.CoreFailure.UnexpectedFailure)
+        }
+    }
+
+    override suspend fun votePostCredits(
+        mediaType: MediaType,
+        mediaId: Int,
+        option: PostCreditsOption
+    ): Result<MediaReactions, Failure.CoreFailure> {
+        if (!appConfigProvider.getBoolean(REMOTE_KEY_COMMUNITY_REACTIONS_ENABLED, true)) {
+            return Result.Error(Failure.CoreFailure.UnexpectedFailure)
+        }
+        return try {
+            val mediaKey = getMediaDocKey(mediaType = mediaType, mediaId = mediaId)
+            val userId = getEffectiveUserId()
+            val userDocKey =
+                getUserDocKey(userId = userId, mediaType = mediaType, mediaId = mediaId)
+
+            val optimisticFlow = optimisticReactionsCache.getOrPut(mediaKey) {
+                MutableStateFlow(MediaReactions.empty(mediaType = mediaType, mediaId = mediaId))
+            }
+            val currentAggregate = cachedAggregateReactions[mediaKey]
+            val currentUser = cachedUserReactions[userDocKey]
+            val basePostCredits =
+                (currentAggregate?.postCredits ?: optimisticFlow.value.postCredits)
+                    .copy(
+                        userVote = currentUser?.postCreditsVote
+                            ?: optimisticFlow.value.postCredits.userVote
+                    )
+            val optimisticPostCredits = basePostCredits.applyVote(option)
+            val optimisticUpdated = optimisticFlow.value.copy(
+                postCredits = optimisticPostCredits
+            )
+
+            // Instant local update
+            optimisticFlow.value = optimisticUpdated
+            cachedAggregateReactions[mediaKey] = CachedAggregateReactions(
+                tagCounts = currentAggregate?.tagCounts ?: optimisticUpdated.tagCounts,
+                totalReactions = currentAggregate?.totalReactions
+                    ?: optimisticUpdated.totalReactions,
+                postCredits = optimisticPostCredits.copy(userVote = null)
+            )
+            cachedUserReactions[userDocKey] = CachedUserReactions(
+                selectedTags = currentUser?.selectedTags ?: optimisticUpdated.userSelectedTags,
+                postCreditsVote = optimisticPostCredits.userVote
+            )
+            reactionsFetchTimestamps[mediaKey] = System.currentTimeMillis()
+
+            val mediaDocRef = firestore.collection(colMediaReactions).document(mediaKey)
+            val userDocRef = firestore.collection(colUserMediaReactions).document(userDocKey)
+
+            firestore.runTransaction { transaction ->
+                val userSnapshot = transaction.get(userDocRef)
+                val previousVote = PostCreditsOption.fromKey(
+                    userSnapshot.getString("postCreditsVote")
+                )
+                val nextVote = if (previousVote == option) null else option
+
+                val mediaUpdates = mutableMapOf<String, Any>(
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+                if (previousVote != null) {
+                    mediaUpdates["postCredits.${previousVote.key}"] = FieldValue.increment(-1L)
+                }
+                if (nextVote != null) {
+                    mediaUpdates["postCredits.${nextVote.key}"] = FieldValue.increment(1L)
+                }
+                transaction.set(mediaDocRef, mediaUpdates, SetOptions.merge())
+
+                val userUpdates = mutableMapOf<String, Any>(
+                    "updatedAt" to FieldValue.serverTimestamp(),
+                    "postCreditsVote" to (nextVote?.key ?: FieldValue.delete())
+                )
+                transaction.set(userDocRef, userUpdates, SetOptions.merge())
+            }.await()
+
+            Result.Success(optimisticUpdated)
+        } catch (_: Exception) {
             Result.Error(Failure.CoreFailure.UnexpectedFailure)
         }
     }

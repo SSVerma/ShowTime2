@@ -15,6 +15,7 @@ import com.ssverma.shared.domain.model.community.EditCommentParams
 import com.ssverma.shared.domain.model.community.MediaReactionTag
 import com.ssverma.shared.domain.model.community.MediaReactions
 import com.ssverma.shared.domain.model.community.PostCommentParams
+import com.ssverma.shared.domain.model.community.PostCreditsOption
 import com.ssverma.shared.domain.model.community.PublishCustomListParams
 import com.ssverma.shared.domain.model.community.ReportCommentParams
 import com.ssverma.shared.domain.model.community.ReportCommunityListParams
@@ -61,6 +62,18 @@ class FakeCommunityRepository : CommunityRepository {
             tagCounts = updatedTagCounts,
             userSelectedTags = updatedTags
         )
+        reactions.value = reactions.value + (key to updated)
+        return Result.Success(updated)
+    }
+
+    override suspend fun votePostCredits(
+        mediaType: MediaType,
+        mediaId: Int,
+        option: PostCreditsOption
+    ): Result<MediaReactions, Failure.CoreFailure> {
+        val key = "${mediaType}_$mediaId"
+        val current = reactions.value[key] ?: MediaReactions.empty(mediaType, mediaId)
+        val updated = current.copy(postCredits = current.postCredits.applyVote(option))
         reactions.value = reactions.value + (key to updated)
         return Result.Success(updated)
     }

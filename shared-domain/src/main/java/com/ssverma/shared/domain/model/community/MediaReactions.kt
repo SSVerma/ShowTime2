@@ -8,6 +8,7 @@ data class MediaReactions(
     val tagCounts: Map<MediaReactionTag, Int> = emptyMap(),
     val totalReactions: Int = 0,
     val userSelectedTags: Set<MediaReactionTag> = emptySet(),
+    val postCredits: PostCreditsSummary = PostCreditsSummary.Empty,
     val isEnabled: Boolean = true
 ) {
     fun getPercentageForTag(tag: MediaReactionTag): Float {

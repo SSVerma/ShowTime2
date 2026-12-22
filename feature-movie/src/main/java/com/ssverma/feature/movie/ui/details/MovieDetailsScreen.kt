@@ -50,6 +50,7 @@ import com.ssverma.feature.movie.ui.details.component.movieGenresSection
 import com.ssverma.feature.movie.ui.details.component.movieImageShotsSection
 import com.ssverma.feature.movie.ui.details.component.movieKeywordsSection
 import com.ssverma.feature.movie.ui.details.component.movieOverviewSection
+import com.ssverma.feature.movie.ui.details.component.moviePostCreditsSection
 import com.ssverma.feature.movie.ui.details.component.movieReactionsSection
 import com.ssverma.feature.movie.ui.details.component.movieRecommendationsSection
 import com.ssverma.feature.movie.ui.details.component.movieReviewsSection
@@ -163,6 +164,7 @@ private fun MovieContent(
     val movieCollection by viewModel.movieCollection.collectAsStateWithLifecycle()
     val isCollectionLoading by viewModel.isCollectionLoading.collectAsStateWithLifecycle()
     val activeCustomPosterUrl by viewModel.activeCustomPosterUrl.collectAsStateWithLifecycle()
+    val postCreditsState by viewModel.postCreditsState.collectAsStateWithLifecycle()
     val isCustomPosterSheetVisible by viewModel.isCustomPosterSheetVisible.collectAsStateWithLifecycle()
     val isCustomPosterUnlocked by viewModel.isCustomPosterUnlocked.collectAsStateWithLifecycle()
     var showLogDialog by remember { mutableStateOf(false) }
@@ -208,6 +210,13 @@ private fun MovieContent(
         snackbarHost = { ShowTimeSnackbarHost(hostState = snackbarHostState) },
         contentWindowInsets = WindowInsets(0, 0, 0, 0)
     ) { innerPadding ->
+        val postCreditsTopSpacing = MaterialTheme.spacing.medium
+        val overviewTopSpacing = if (!movie.isUpcoming && mediaReactions.isEnabled) {
+            MaterialTheme.spacing.large
+        } else {
+            MaterialTheme.spacing.extraLarge
+        }
+
         LazyColumn(
             modifier = modifier
                 .fillMaxSize()
@@ -307,10 +316,18 @@ private fun MovieContent(
                 isUpcoming = movie.isUpcoming
             )
 
+            moviePostCreditsSection(
+                state = postCreditsState,
+                isUpcoming = movie.isUpcoming,
+                isEnabled = mediaReactions.isEnabled,
+                onVoteClick = viewModel::onPostCreditsVoteClicked,
+                modifier = Modifier.padding(top = postCreditsTopSpacing)
+            )
+
             movieOverviewSection(
                 overview = movie.overview,
                 modifier = Modifier
-                    .topSectionSpacing()
+                    .padding(top = overviewTopSpacing)
                     .padding(horizontal = horizontalSpacing)
             )
 

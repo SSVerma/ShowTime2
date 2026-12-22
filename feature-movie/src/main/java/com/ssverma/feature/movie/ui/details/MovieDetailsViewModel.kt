@@ -46,7 +46,13 @@ import com.ssverma.shared.domain.model.reminder.ReminderType
 import com.ssverma.shared.domain.repository.AffiliateRepository
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.domain.repository.ReminderRepository
+import com.ssverma.feature.movie.ui.details.component.PostCreditsUiState
+import com.ssverma.feature.movie.ui.details.component.toUiState
+import com.ssverma.shared.domain.model.community.PostCreditsOption
+import com.ssverma.shared.domain.model.community.PostCreditsSummary
 import com.ssverma.shared.domain.usecase.community.DeleteCommentUseCase
+import com.ssverma.shared.domain.usecase.community.VotePostCreditsParams
+import com.ssverma.shared.domain.usecase.community.VotePostCreditsUseCase
 import com.ssverma.shared.domain.usecase.community.EditCommentUseCase
 import com.ssverma.shared.domain.usecase.community.GetDiscussionsUseCase
 import com.ssverma.shared.domain.usecase.community.GetMediaReactionsUseCase
@@ -96,6 +102,7 @@ class MovieDetailsViewModel @AssistedInject constructor(
     private val movieCollectionUseCase: MovieCollectionUseCase,
     private val getMediaReactionsUseCase: GetMediaReactionsUseCase,
     private val toggleMediaReactionUseCase: ToggleMediaReactionUseCase,
+    private val votePostCreditsUseCase: VotePostCreditsUseCase,
     private val getDiscussionsUseCase: GetDiscussionsUseCase,
     private val postCommentUseCase: PostCommentUseCase,
     private val editCommentUseCase: EditCommentUseCase,
@@ -214,6 +221,14 @@ class MovieDetailsViewModel @AssistedInject constructor(
         started = SharingStarted.WhileSubscribed(5000),
         initialValue = MediaReactions.empty(mediaType = MediaType.Movie, mediaId = movieId)
     )
+
+    val postCreditsState: StateFlow<PostCreditsUiState> = mediaReactions
+        .map { reactions -> reactions.postCredits.toUiState() }
+        .stateIn(
+            scope = viewModelScope,
+            started = SharingStarted.WhileSubscribed(5000),
+            initialValue = PostCreditsSummary.Empty.toUiState()
+        )
 
     private val discussionTarget = DiscussionTarget.movie(movieId)
 
@@ -510,6 +525,18 @@ class MovieDetailsViewModel @AssistedInject constructor(
     }
 
     fun toggleMediaReaction(tag: MediaReactionTag) = onReactionTagClicked(tag)
+
+    fun onPostCreditsVoteClicked(option: PostCreditsOption) {
+        viewModelScope.launch {
+            votePostCreditsUseCase(
+                VotePostCreditsParams(
+                    mediaType = MediaType.Movie,
+                    mediaId = movieId,
+                    option = option
+                )
+            )
+        }
+    }
 
     fun postComment(content: String, isSpoiler: Boolean) {
         viewModelScope.launch {
