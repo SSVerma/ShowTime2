@@ -45,6 +45,7 @@ import com.ssverma.feature.tv.navigation.args.TvSeasonArgs
 import com.ssverma.feature.tv.navigation.args.TvShowListingArgs
 import com.ssverma.feature.tv.navigation.args.TvShowListingRoute
 import com.ssverma.feature.tv.ui.details.component.TvShowDetailsOverlays
+import com.ssverma.feature.tv.ui.details.component.tvBingeTimeSection
 import com.ssverma.feature.tv.ui.details.component.tvCreditsSection
 import com.ssverma.feature.tv.ui.details.component.tvDiscussionsSection
 import com.ssverma.feature.tv.ui.details.component.tvGenresSection
@@ -168,6 +169,7 @@ private fun TvShowContent(
     val reminderNotificationHour by viewModel.reminderNotificationHour.collectAsStateWithLifecycle()
     val reminderNotificationMinute by viewModel.reminderNotificationMinute.collectAsStateWithLifecycle()
     val seasonWatchCounts by viewModel.seasonWatchCounts.collectAsStateWithLifecycle()
+    val bingeTimeState by viewModel.bingeTimeState.collectAsStateWithLifecycle()
     val mediaReactions by viewModel.mediaReactions.collectAsStateWithLifecycle()
     val discussions by viewModel.discussions.collectAsStateWithLifecycle()
     val diaryEntries by viewModel.diaryEntries.collectAsStateWithLifecycle()
@@ -364,6 +366,11 @@ private fun TvShowContent(
                         }
                     }
                 },
+                modifier = Modifier.topSectionSpacing()
+            )
+
+            tvBingeTimeSection(
+                bingeTime = bingeTimeState,
                 modifier = Modifier.topSectionSpacing()
             )
 

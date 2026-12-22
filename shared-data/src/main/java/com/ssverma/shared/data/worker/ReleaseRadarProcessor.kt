@@ -215,6 +215,14 @@ class ReleaseRadarProcessor @Inject constructor(
                                         providers = providerNames,
                                         hasNotified = true
                                     )
+                                } else {
+                                    // Notification budget already spent today: record cooldown so we don't re-query TMDB tomorrow
+                                    watchlistDao.updateStreamingCheckStatus(
+                                        mediaId = candidate.mediaId,
+                                        checkEpochMs = System.currentTimeMillis(),
+                                        providers = providerNames,
+                                        hasNotified = false
+                                    )
                                 }
                             } else {
                                 // Not available on streaming: cache timestamp to enforce 7-day cooldown
@@ -225,21 +233,40 @@ class ReleaseRadarProcessor @Inject constructor(
                                     hasNotified = false
                                 )
                             }
+                        } else {
+                            // Non-success TMDB response (e.g. 404/rate-limit): enforce 7-day cooldown to avoid daily churn
+                            watchlistDao.updateStreamingCheckStatus(
+                                mediaId = candidate.mediaId,
+                                checkEpochMs = System.currentTimeMillis(),
+                                providers = "",
+                                hasNotified = false
+                            )
                         }
                     } catch (_: Exception) {
-                        // Transient network or serialization error for a single movie: do not crash worker
+                        // Transient network or serialization error: enforce cooldown so a failing movie cannot spin daily
+                        watchlistDao.updateStreamingCheckStatus(
+                            mediaId = candidate.mediaId,
+                            checkEpochMs = System.currentTimeMillis(),
+                            providers = "",
+                            hasNotified = false
+                        )
                     }
                 }
             }
 
-            analytics.logEvent(
-                ReleaseRadarAnalyticsEvent.SyncCompleted(
-                    theatricalNotifiedCount = theatricalNotifiedCount,
-                    streamingCheckedCount = streamingCheckedCount,
-                    streamingNotifiedCount = streamingNotifiedCount,
-                    success = true
+            val hadActivity = theatricalNotifiedCount > 0 ||
+                    streamingCheckedCount > 0 ||
+                    streamingNotifiedCount > 0
+            if (hadActivity) {
+                analytics.logEvent(
+                    ReleaseRadarAnalyticsEvent.SyncCompleted(
+                        theatricalNotifiedCount = theatricalNotifiedCount,
+                        streamingCheckedCount = streamingCheckedCount,
+                        streamingNotifiedCount = streamingNotifiedCount,
+                        success = true
+                    )
                 )
-            )
+            }
 
             ReleaseRadarResult.Success
         } catch (e: Exception) {

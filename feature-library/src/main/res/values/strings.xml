@@ -470,4 +470,52 @@
     <string name="challenges_cannot_remove_last_title">Cannot Remove Last Title</string>
     <string name="challenges_cannot_remove_last_title_msg">A goal must have at least 1 title. Add another title first or delete the goal.</string>
     <string name="challenges_cannot_remove_last_title_ok">Got It</string>
+
+    <!-- Release Calendar & Binge Time -->
+    <string name="release_calendar_title">Release Calendar</string>
+    <string name="release_calendar_subtitle">Upcoming episodes &amp; movie drops</string>
+    <string name="calendar_refresh_cd">Refresh upcoming TV dates</string>
+    <string name="calendar_prev_period_cd">Previous period</string>
+    <string name="calendar_next_period_cd">Next period</string>
+    <string name="calendar_today">Today</string>
+    <string name="calendar_mode_month">Month</string>
+    <string name="calendar_mode_week">Week</string>
+    <string name="calendar_filter_all">All</string>
+    <string name="calendar_filter_tv">TV Episodes</string>
+    <string name="calendar_filter_movies">Movies</string>
+    <string name="calendar_stat_upcoming">Upcoming</string>
+    <string name="calendar_stat_tv">Episodes</string>
+    <string name="calendar_stat_movies">Movies</string>
+    <string name="calendar_stat_binge_left">Binge Left</string>
+    <string name="calendar_binge_section_title">Binge Time Left</string>
+    <plurals name="calendar_binge_section_count">
+        <item quantity="one">%1$d show</item>
+        <item quantity="other">%1$d shows</item>
+    </plurals>
+    <string name="calendar_binge_left_short">%1$s left</string>
+    <string name="calendar_binge_left_estimated">~%1$s left</string>
+    <string name="calendar_binge_episodes_progress">%1$d/%2$d eps</string>
+    <string name="calendar_duration_hm">%1$dh %2$dm</string>
+    <string name="calendar_duration_h">%1$dh</string>
+    <string name="calendar_duration_m">%1$dm</string>
+    <string name="calendar_day_agenda_empty_title">Nothing airing on this date</string>
+    <string name="calendar_day_agenda_empty_subtitle">Showing your next upcoming releases below.</string>
+    <string name="calendar_next_upcoming_title">Next Upcoming</string>
+    <string name="calendar_empty_title">Your Release Calendar is Quiet</string>
+    <string name="calendar_empty_subtitle">Bookmark upcoming movies, set airing reminders, or track TV episodes to populate your schedule.</string>
+    <string name="calendar_explore_cta">Explore Titles</string>
+    <string name="calendar_episode_code">S%1$02dE%2$02d</string>
+    <string name="calendar_badge_movie">Movie</string>
+    <string name="calendar_badge_episode">Episode</string>
+    <string name="calendar_badge_reminder_cd">Reminder active</string>
+    <string name="calendar_remaining_eps_label">%1$d eps left</string>
+    <string name="calendar_weekday_mon">MON</string>
+    <string name="calendar_weekday_tue">TUE</string>
+    <string name="calendar_weekday_wed">WED</string>
+    <string name="calendar_weekday_thu">THU</string>
+    <string name="calendar_weekday_fri">FRI</string>
+    <string name="calendar_weekday_sat">SAT</string>
+    <string name="calendar_weekday_sun">SUN</string>
+    <string name="calendar_day_cd">%1$d, %2$d releases scheduled</string>
+    <string name="calendar_day_empty_cd">%1$d, no releases</string>
 </resources>

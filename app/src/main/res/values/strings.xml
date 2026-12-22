@@ -93,6 +93,7 @@
     <string name="drawer_section_daily">Daily Habit</string>
     <string name="drawer_discover">Discover &amp; Browse</string>
     <string name="drawer_movie_match">Movie Match</string>
+    <string name="drawer_release_calendar">Release Calendar</string>
     <string name="drawer_cinema_diary">Cinema Diary</string>
     <string name="drawer_taste_profile">Taste Profile &amp; Radar</string>
     <string name="drawer_wrapped">Cinema Wrapped &amp; Milestones</string>
@@ -203,6 +204,8 @@
     <string name="hub_community_desc">Curated Lists</string>
     <string name="hub_diary_title">Cinema Diary</string>
     <string name="hub_diary_desc">Logs &amp; Reviews</string>
+    <string name="hub_calendar_title">Calendar</string>
+    <string name="hub_calendar_desc">Episodes &amp; Drops</string>
     <string name="hub_game_title">Daily Game</string>
     <string name="hub_game_desc">Wordle Challenge</string>
     <string name="hub_poll_title">Daily Poll</string>

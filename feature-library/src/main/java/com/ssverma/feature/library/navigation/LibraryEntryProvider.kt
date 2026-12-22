@@ -10,6 +10,7 @@ import com.ssverma.shared.ui.component.illustration.DetailPaneEmptyState
 import com.ssverma.feature.account.navigation.BackupSyncNavKey
 import com.ssverma.feature.library.ui.backlog.BacklogChallengeScreen
 import com.ssverma.feature.library.ui.backlog.detail.ChallengeDetailScreen
+import com.ssverma.feature.library.ui.calendar.ReleaseCalendarScreen
 import com.ssverma.feature.library.ui.diary.CinemaDiaryScreen
 import com.ssverma.feature.library.ui.home.LibraryScreen
 import com.ssverma.feature.library.ui.receipt.CinemaReceiptScreen
@@ -63,6 +64,29 @@ fun EntryProviderScope<NavKey>.libraryEntries(
             },
             onOpenProPaywall = {
                 navigator.navigate(ProPaywallNavKey)
+            }
+        )
+    }
+
+    showTimeEntry<ReleaseCalendarNavKey>(
+        metadata = {
+            adaptiveListPaneMetadata(
+                detailPlaceholder = { DetailPaneEmptyState() }
+            )
+        }
+    ) {
+        ReleaseCalendarScreen(
+            onBackClick = {
+                navigator.navigateUpFromListPane()
+            },
+            onOpenMovieDetails = { movieId ->
+                navigator.navigateFromListToDetail(MovieDetailNavKey(movieId))
+            },
+            onOpenTvShowDetails = { tvShowId ->
+                navigator.navigateFromListToDetail(TvShowDetailNavKey(tvShowId))
+            },
+            onExploreClick = {
+                navigator.navigate(SearchNavKey)
             }
         )
     }
@@ -235,6 +259,9 @@ private fun LibraryNavScreen(
         },
         onOpenDiary = {
             navigator.navigate(CinemaDiaryNavKey)
+        },
+        onOpenCalendar = {
+            navigator.navigate(ReleaseCalendarNavKey)
         },
         onOpenTasteProfile = {
             navigator.navigate(TasteProfileNavKey)

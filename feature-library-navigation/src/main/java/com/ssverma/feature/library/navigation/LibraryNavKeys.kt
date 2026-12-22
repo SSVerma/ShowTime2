@@ -87,3 +87,6 @@ data class ChallengeDetailNavKey(val challengeId: String) : NavKey, Parcelable
 @Parcelize
 data class SecretSharedListNavKey(val shareCode: String) : NavKey, Parcelable
 
+@Serializable
+@Parcelize
+data object ReleaseCalendarNavKey : NavKey, Parcelable

@@ -62,6 +62,10 @@ private suspend fun RemoteTvShow.asTvShow(): TvShow {
         watchProviders = watchProviders?.asWatchProvidersMap() ?: emptyMap(),
         nextEpisodeToAir = nextEpisodeToAir?.asTvEpisodePreview(),
         lastEpisodeToAir = lastEpisodeToAir?.asTvEpisodePreview(),
+        episodeRuntimeMinutes = episodeRunTime?.filter { it > 0 }?.average()?.toInt()
+            ?.takeIf { it > 0 }
+            ?: lastEpisodeToAir?.runtime?.takeIf { it > 0 }
+            ?: nextEpisodeToAir?.runtime?.takeIf { it > 0 },
     )
 }
 
@@ -72,7 +76,8 @@ private fun RemoteTvEpisode.asTvEpisodePreview(): TvEpisodePreview {
         airDate = DateUtils.parseIsoDate(airDate),
         displayAirDate = DateUtils.parseIsoDate(airDate)?.formatLocally(),
         seasonNumber = seasonNumber,
-        episodeNumber = episodeNumber
+        episodeNumber = episodeNumber,
+        runtimeMinutes = runtime?.takeIf { it > 0 }
     )
 }
 

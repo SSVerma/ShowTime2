@@ -20,7 +20,8 @@ enum class CinephileFeature(
     FOUR_FAVORITES("hub_four_favorites", isBadgeEligible = true),
     EPISODE_HEATMAP("hub_episode_heatmap", isBadgeEligible = true),
     FILMOGRAPHY_TRACKER("hub_filmography_tracker", isBadgeEligible = true),
-    LIBRARY_IMPORTER("hub_library_importer", isBadgeEligible = true);
+    LIBRARY_IMPORTER("hub_library_importer", isBadgeEligible = true),
+    RELEASE_CALENDAR("hub_release_calendar", isBadgeEligible = true);
 
     fun isNew(acknowledgedFeatures: Set<String>): Boolean {
         return isBadgeEligible && id !in acknowledgedFeatures

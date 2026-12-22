@@ -44,7 +44,8 @@ class TvShow(
     val seasons: List<TvSeason>,
     val watchProviders: Map<String, WatchProvider>,
     val nextEpisodeToAir: TvEpisodePreview? = null,
-    val lastEpisodeToAir: TvEpisodePreview? = null
+    val lastEpisodeToAir: TvEpisodePreview? = null,
+    val episodeRuntimeMinutes: Int? = null
 ) {
     /** Whether the TV show has scheduled future episodes to air */
     val hasUpcomingEpisodes: Boolean

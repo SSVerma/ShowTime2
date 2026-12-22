@@ -54,6 +54,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkAdd
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.DeleteOutline
@@ -201,6 +202,7 @@ fun LibraryScreen(
     onNavigateToProPaywall: () -> Unit = {},
     onOpenBackup: () -> Unit = {},
     onOpenDiary: () -> Unit = {},
+    onOpenCalendar: () -> Unit = {},
     onOpenTasteProfile: () -> Unit = {},
     onOpenWrapped: () -> Unit = {},
     onOpenChallenges: () -> Unit = {},
@@ -518,6 +520,12 @@ fun LibraryScreen(
                                     Icon(
                                         imageVector = Icons.Rounded.Flag,
                                         contentDescription = "Cinephile Challenges & Blindspots"
+                                    )
+                                }
+                                IconButton(onClick = onOpenCalendar) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.CalendarMonth,
+                                        contentDescription = stringResource(R.string.release_calendar_title)
                                     )
                                 }
                                 IconButton(onClick = onOpenDiary) {

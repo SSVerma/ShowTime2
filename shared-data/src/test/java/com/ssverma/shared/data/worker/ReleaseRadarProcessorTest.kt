@@ -8,6 +8,7 @@ import com.ssverma.api.service.tmdb.response.RemoteWatchProvider
 import com.ssverma.api.service.tmdb.response.RemoteWatchProviderResponse
 import com.ssverma.core.ccm.AppConfigProvider
 import com.ssverma.core.networking.adapter.ApiResponse
+import com.ssverma.core.networking.adapter.ResponsePayload
 import com.ssverma.core.notifications.ShowTimeNotificationManager
 import com.ssverma.shared.data.local.db.dao.WatchlistDao
 import com.ssverma.shared.data.local.db.entity.WatchlistEntity
@@ -525,11 +526,29 @@ class ReleaseRadarProcessorTest {
                 any()
             )
         }
+        coVerify(exactly = 1) {
+            mockWatchlistDao.updateStreamingCheckStatus(
+                mediaId = 500,
+                checkEpochMs = any(),
+                providers = "",
+                hasNotified = false
+            )
+        }
     }
 
     @Test
-    fun `executeRadar logs sync completed analytics event on completion`() = runTest {
+    fun `executeRadar when TMDB returns non-success error enforces 7-day cooldown`() = runTest {
         coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates(any()) } returns emptyList()
+
+        val movie = WatchlistEntity(
+            mediaId = 600,
+            mediaType = "movie",
+            title = "Missing Movie",
+            posterImageUrl = "",
+            backdropImageUrl = "",
+            voteAvg = 7.0f,
+            releaseDate = "2026-07-20"
+        )
         coEvery {
             mockWatchlistDao.getStreamingRadarCandidates(
                 any(),
@@ -537,22 +556,153 @@ class ReleaseRadarProcessorTest {
                 any(),
                 any()
             )
-        } returns emptyList()
+        } returns listOf(movie)
+        coEvery { mockTmdbApiService.getMovieWatchProviders(600) } returns ApiResponse.Error.ServerError(
+            payload = mockk<ResponsePayload>(relaxed = true)
+        )
 
         val result = processor.executeRadar(testDate)
 
         assertThat(result).isEqualTo(ReleaseRadarResult.Success)
-        verify {
+        verify(exactly = 0) {
+            mockNotificationManager.showReminderNotification(any(), any(), any(), any())
+        }
+        coVerify(exactly = 1) {
+            mockWatchlistDao.updateStreamingCheckStatus(
+                mediaId = 600,
+                checkEpochMs = any(),
+                providers = "",
+                hasNotified = false
+            )
+        }
+    }
+
+    @Test
+    fun `executeRadar with no candidates does not log noisy sync completed analytics event`() =
+        runTest {
+            coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates(any()) } returns emptyList()
+            coEvery {
+                mockWatchlistDao.getStreamingRadarCandidates(
+                    any(),
+                    any(),
+                    any(),
+                    any()
+                )
+            } returns emptyList()
+
+            val result = processor.executeRadar(testDate)
+
+            assertThat(result).isEqualTo(ReleaseRadarResult.Success)
+            verify(exactly = 0) {
+                mockAnalytics.logEvent(any<ReleaseRadarAnalyticsEvent.SyncCompleted>())
+            }
+        }
+
+    @Test
+    fun `executeRadar logs sync completed analytics event when work occurred`() = runTest {
+        val movie = WatchlistEntity(
+            mediaId = 550,
+            mediaType = "movie",
+            title = "Fight Club",
+            posterImageUrl = "/poster.jpg",
+            backdropImageUrl = "/backdrop.jpg",
+            voteAvg = 8.4f,
+            releaseDate = "2026-09-12"
+        )
+        coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates("2026-09-12") } returns listOf(
+            movie
+        )
+
+        val result = processor.executeRadar(testDate)
+
+        assertThat(result).isEqualTo(ReleaseRadarResult.Success)
+        verify(exactly = 1) {
             mockAnalytics.logEvent(
                 match {
                     it is ReleaseRadarAnalyticsEvent.SyncCompleted &&
                             it.success &&
-                            it.theatricalNotifiedCount == 0 &&
+                            it.theatricalNotifiedCount == 1 &&
                             it.streamingCheckedCount == 0 &&
                             it.streamingNotifiedCount == 0
                 }
             )
         }
     }
+
+    @Test
+    fun `executeRadar records cooldown for second matched streaming candidate after daily cap`() =
+        runTest {
+            coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates(any()) } returns emptyList()
+
+            val firstMovie = WatchlistEntity(
+                mediaId = 201,
+                mediaType = "movie",
+                title = "First Movie",
+                posterImageUrl = "/first.jpg",
+                backdropImageUrl = "",
+                voteAvg = 7.8f,
+                releaseDate = "2026-07-15"
+            )
+            val secondMovie = WatchlistEntity(
+                mediaId = 202,
+                mediaType = "movie",
+                title = "Second Movie",
+                posterImageUrl = "/second.jpg",
+                backdropImageUrl = "",
+                voteAvg = 8.1f,
+                releaseDate = "2026-07-16"
+            )
+            coEvery {
+                mockWatchlistDao.getStreamingRadarCandidates(
+                    any(),
+                    any(),
+                    any(),
+                    any()
+                )
+            } returns listOf(firstMovie, secondMovie)
+
+            val netflix = RemoteProviderInfo(
+                logoPath = null,
+                providerId = 8,
+                providerName = "Netflix",
+                displayPriority = 1
+            )
+            val watchProvider = RemoteWatchProvider(
+                link = "https://tmdb.org",
+                flatRate = listOf(netflix),
+                rent = null,
+                buy = null,
+                free = null,
+                ads = null
+            )
+            val remoteResponse = RemoteWatchProviderResponse(results = mapOf("US" to watchProvider))
+            coEvery { mockTmdbApiService.getMovieWatchProviders(any()) } returns ApiResponse.Success(
+                body = remoteResponse,
+                payload = mockk(relaxed = true)
+            )
+
+            val result = processor.executeRadar(testDate)
+
+            assertThat(result).isEqualTo(ReleaseRadarResult.Success)
+            verify(exactly = 1) {
+                mockNotificationManager.showReminderNotification(any(), any(), any(), any())
+            }
+            coVerify(exactly = 1) {
+                mockWatchlistDao.updateStreamingCheckStatus(
+                    mediaId = 201,
+                    checkEpochMs = any(),
+                    providers = "Netflix",
+                    hasNotified = true
+                )
+            }
+            coVerify(exactly = 1) {
+                mockWatchlistDao.updateStreamingCheckStatus(
+                    mediaId = 202,
+                    checkEpochMs = any(),
+                    providers = "Netflix",
+                    hasNotified = false
+                )
+            }
+        }
 }
 

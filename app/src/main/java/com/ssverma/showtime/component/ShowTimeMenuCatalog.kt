@@ -4,6 +4,7 @@ import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.Diamond
@@ -28,6 +29,7 @@ import com.ssverma.feature.library.navigation.BacklogChallengeNavKey
 import com.ssverma.feature.library.navigation.CinemaDiaryNavKey
 import com.ssverma.feature.library.navigation.CinemaReceiptNavKey
 import com.ssverma.feature.library.navigation.CinephileWrappedNavKey
+import com.ssverma.feature.library.navigation.ReleaseCalendarNavKey
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
 import com.ssverma.feature.movie.navigation.CinemaGameNavKey
@@ -87,6 +89,12 @@ internal fun buildShowTimeMenuSections(
     }
 
     val cinephileItems = listOf(
+        ShowTimeMenuItem(
+            labelResId = R.string.drawer_release_calendar,
+            icon = Icons.Rounded.CalendarMonth,
+            targetKeyClass = ReleaseCalendarNavKey::class,
+            onClick = actions.onOpenReleaseCalendar
+        ),
         ShowTimeMenuItem(
             labelResId = R.string.drawer_cinema_diary,
             icon = Icons.AutoMirrored.Rounded.MenuBook,

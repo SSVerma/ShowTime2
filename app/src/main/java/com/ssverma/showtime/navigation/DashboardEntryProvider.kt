@@ -15,6 +15,7 @@ import com.ssverma.feature.library.navigation.CinemaDiaryNavKey
 import com.ssverma.feature.library.navigation.CinemaReceiptNavKey
 import com.ssverma.feature.library.navigation.CinephileWrappedNavKey
 import com.ssverma.feature.library.navigation.LibraryHomeNavKey
+import com.ssverma.feature.library.navigation.ReleaseCalendarNavKey
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
 import com.ssverma.feature.movie.navigation.CinemaGameNavKey
@@ -148,6 +149,9 @@ fun EntryProviderScope<NavKey>.dashboardEntries(
             openLibraryPage = openLibraryPage,
             openUniversalDiscovery = { navKey ->
                 navigator.navigate(navKey)
+            },
+            openReleaseCalendar = {
+                navigator.navigate(ReleaseCalendarNavKey)
             },
             openCinemaDiary = {
                 navigator.navigate(CinemaDiaryNavKey)

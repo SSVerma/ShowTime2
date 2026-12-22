@@ -41,4 +41,7 @@ class RemoteTvEpisode(
 
     @SerializedName("videos")
     val videoPayload: VideoPayload?,
+
+    @SerializedName("runtime")
+    val runtime: Int? = null
 )

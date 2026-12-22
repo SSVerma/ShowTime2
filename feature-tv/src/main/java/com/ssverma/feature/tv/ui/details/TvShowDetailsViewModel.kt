@@ -51,6 +51,10 @@ import com.ssverma.shared.domain.repository.AffiliateRepository
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.domain.repository.ReminderRepository
 import com.ssverma.shared.domain.repository.TraktSyncRepository
+import com.ssverma.feature.tv.ui.details.component.TvBingeTimeUiState
+import com.ssverma.feature.tv.ui.details.component.toUiState
+import com.ssverma.shared.domain.usecase.calendar.BingeTimeParams
+import com.ssverma.shared.domain.usecase.calendar.ComputeBingeTimeLeftUseCase
 import com.ssverma.shared.domain.usecase.community.DeleteCommentUseCase
 import com.ssverma.shared.domain.usecase.community.EditCommentUseCase
 import com.ssverma.shared.domain.usecase.community.GetDiscussionsUseCase
@@ -99,6 +103,7 @@ class TvShowDetailsViewModel @AssistedInject constructor(
     @Assisted val tvShowId: Int,
     private val tvShowDetailsUseCase: TvShowDetailsUseCase,
     private val fetchSeriesRatingHeatmapUseCase: FetchSeriesRatingHeatmapUseCase,
+    private val computeBingeTimeLeftUseCase: ComputeBingeTimeLeftUseCase,
     private val getMediaReactionsUseCase: GetMediaReactionsUseCase,
     private val toggleMediaReactionUseCase: ToggleMediaReactionUseCase,
     private val getDiscussionsUseCase: GetDiscussionsUseCase,
@@ -222,6 +227,28 @@ class TvShowDetailsViewModel @AssistedInject constructor(
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyMap()
         )
+
+    val bingeTimeState: StateFlow<TvBingeTimeUiState?> = combine(
+        uiState,
+        seasonWatchCounts
+    ) { state, countsBySeason ->
+        val tvShow = (state as? UiState.Success)?.data?.tvShow ?: return@combine null
+        val watchedRegularEpisodes = countsBySeason
+            .filterKeys { seasonNumber -> seasonNumber > 0 }
+            .values
+            .sum()
+        computeBingeTimeLeftUseCase(
+            BingeTimeParams(
+                totalEpisodes = tvShow.episodeCount,
+                watchedEpisodes = watchedRegularEpisodes,
+                averageRuntimeMinutes = tvShow.episodeRuntimeMinutes
+            )
+        )?.toUiState()
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = null
+    )
 
     val diaryEntries: StateFlow<List<DiaryEntry>> =
         getDiaryEntriesUseCase.forMedia(tvShowId, MediaType.Tv).stateIn(

@@ -79,5 +79,8 @@ class RemoteTvShow(
     val nextEpisodeToAir: RemoteTvEpisode?,
 
     @SerializedName("last_episode_to_air")
-    val lastEpisodeToAir: RemoteTvEpisode?
+    val lastEpisodeToAir: RemoteTvEpisode?,
+
+    @SerializedName("episode_run_time")
+    val episodeRunTime: List<Int>? = null
 )

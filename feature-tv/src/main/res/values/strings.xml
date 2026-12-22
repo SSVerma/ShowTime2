@@ -80,4 +80,14 @@
     <string name="series_graph_legend_good">7+</string>
     <string name="series_graph_legend_mixed">6+</string>
     <string name="series_graph_legend_low">&lt;6</string>
+    <string name="binge_time_title">Binge Time</string>
+    <string name="binge_time_caught_up_title">All caught up</string>
+    <string name="binge_time_left_format">%1$s left to catch up</string>
+    <string name="binge_time_total_format">~%1$s total binge</string>
+    <string name="binge_time_all_episodes_done">All %1$d episodes watched</string>
+    <string name="binge_time_episode_meta_exact">%1$d episodes • ~%2$d min avg</string>
+    <string name="binge_time_episode_meta_estimated">%1$d episodes • ~%2$d min est.</string>
+    <string name="binge_duration_hm">%1$dh %2$dm</string>
+    <string name="binge_duration_h">%1$dh</string>
+    <string name="binge_duration_m">%1$dm</string>
 </resources>

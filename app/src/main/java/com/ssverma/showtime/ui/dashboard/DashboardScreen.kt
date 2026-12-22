@@ -97,6 +97,7 @@ fun DashboardScreen(
     openTvListing: () -> Unit,
     openLibraryPage: (NavKey) -> Unit,
     openUniversalDiscovery: (UniversalDiscoveryNavKey) -> Unit,
+    openReleaseCalendar: () -> Unit = {},
     openCinemaDiary: () -> Unit = {},
     openTasteProfile: () -> Unit = {},
     openWrapped: () -> Unit = {},
@@ -237,6 +238,7 @@ fun DashboardScreen(
                     onOpenCommunityLists = {
                         openLibraryPage(LibraryHomeNavKey(initialTab = LibraryTabDestination.Community))
                     },
+                    onOpenReleaseCalendar = openReleaseCalendar,
                     onOpenCinemaDiary = openCinemaDiary,
                     onOpenCinemaGame = openCinemaGame,
                     onOpenDailyPoll = viewModel::openDailyPollSheet,

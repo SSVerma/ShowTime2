@@ -12,6 +12,7 @@ import com.ssverma.shared.domain.model.tv.TvEpisodePreview
 import com.ssverma.shared.domain.model.tv.TvShow
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import com.ssverma.shared.testing.fakes.FakeReminderRepository
+import com.ssverma.shared.domain.usecase.calendar.ComputeBingeTimeLeftUseCase
 import com.ssverma.shared.domain.usecase.reminder.RemoveAiringReminderUseCase
 import com.ssverma.shared.domain.usecase.reminder.ScheduleAiringReminderUseCase
 import io.mockk.coEvery
@@ -90,6 +91,7 @@ class TvShowDetailsViewModelReminderTest {
             tvShowId = 202,
             tvShowDetailsUseCase = tvShowDetailsUseCase,
             fetchSeriesRatingHeatmapUseCase = mockk(relaxed = true),
+            computeBingeTimeLeftUseCase = ComputeBingeTimeLeftUseCase(),
             getMediaReactionsUseCase = mockk(relaxed = true),
             toggleMediaReactionUseCase = mockk(relaxed = true),
             getDiscussionsUseCase = mockk(relaxed = true),
@@ -209,6 +211,7 @@ class TvShowDetailsViewModelReminderTest {
                 tvShowId = 202,
                 tvShowDetailsUseCase = tvShowDetailsUseCase,
                 fetchSeriesRatingHeatmapUseCase = mockk(relaxed = true),
+                computeBingeTimeLeftUseCase = ComputeBingeTimeLeftUseCase(),
                 getMediaReactionsUseCase = mockk(relaxed = true),
                 toggleMediaReactionUseCase = mockk(relaxed = true),
                 getDiscussionsUseCase = mockk(relaxed = true),

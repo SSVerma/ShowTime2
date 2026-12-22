@@ -15,6 +15,7 @@ import com.ssverma.shared.domain.Result
 import com.ssverma.shared.domain.model.tv.TvSeason
 import com.ssverma.shared.domain.model.tv.TvShow
 import com.ssverma.shared.domain.repository.AppConfigRepository
+import com.ssverma.shared.domain.usecase.calendar.ComputeBingeTimeLeftUseCase
 import com.ssverma.shared.domain.usecase.reminder.RemoveAiringReminderUseCase
 import com.ssverma.shared.domain.usecase.reminder.ScheduleAiringReminderUseCase
 import com.ssverma.shared.testing.fakes.FakeReminderRepository
@@ -95,6 +96,7 @@ class TvShowDetailsHeatmapTest {
             tvShowId = 505,
             tvShowDetailsUseCase = tvShowDetailsUseCase,
             fetchSeriesRatingHeatmapUseCase = fetchSeriesRatingHeatmapUseCase,
+            computeBingeTimeLeftUseCase = ComputeBingeTimeLeftUseCase(),
             getMediaReactionsUseCase = mockk(relaxed = true),
             toggleMediaReactionUseCase = mockk(relaxed = true),
             getDiscussionsUseCase = mockk(relaxed = true),

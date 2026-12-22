@@ -23,6 +23,7 @@ import com.ssverma.feature.library.navigation.BacklogChallengeNavKey
 import com.ssverma.feature.library.navigation.CinemaDiaryNavKey
 import com.ssverma.feature.library.navigation.CinemaReceiptNavKey
 import com.ssverma.feature.library.navigation.CinephileWrappedNavKey
+import com.ssverma.feature.library.navigation.ReleaseCalendarNavKey
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
 import com.ssverma.feature.movie.navigation.CinemaGameNavKey
@@ -42,6 +43,7 @@ data class ShowTimeMenuActions(
     val onOpenDiscovery: () -> Unit,
     val onOpenMovieMatch: () -> Unit,
     val onOpenPeople: () -> Unit,
+    val onOpenReleaseCalendar: () -> Unit,
     val onOpenCinemaDiary: () -> Unit,
     val onOpenTasteProfile: () -> Unit,
     val onOpenWrapped: () -> Unit,
@@ -119,6 +121,10 @@ fun rememberShowTimeMenuActions(
             onOpenPeople = {
                 onBeforeNavigate()
                 navigator.navigate(PersonHomeNavKey)
+            },
+            onOpenReleaseCalendar = {
+                onBeforeNavigate()
+                navigator.navigate(ReleaseCalendarNavKey)
             },
             onOpenCinemaDiary = {
                 onBeforeNavigate()

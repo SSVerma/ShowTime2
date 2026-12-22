@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bookmarks
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Diversity3
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Favorite
@@ -79,6 +80,7 @@ fun rememberCinephileHubData(
     onFeatureTapped: (CinephileFeature) -> Unit,
     onOpenMyLists: () -> Unit,
     onOpenCommunityLists: () -> Unit,
+    onOpenReleaseCalendar: () -> Unit,
     onOpenCinemaDiary: () -> Unit,
     onOpenCinemaGame: () -> Unit,
     onOpenDailyPoll: () -> Unit,
@@ -162,6 +164,20 @@ fun rememberCinephileHubData(
             onClick = {
                 onFeatureTapped(CinephileFeature.MOVIE_MATCH)
                 onOpenMovieMatch()
+            }
+        )
+
+        val calendarItem = CinephileHubItem(
+            feature = CinephileFeature.RELEASE_CALENDAR,
+            titleRes = R.string.hub_calendar_title,
+            subtitleRes = R.string.hub_calendar_desc,
+            icon = Icons.Rounded.CalendarMonth,
+            containerColor = primaryContainer,
+            iconTint = primary,
+            badge = if (CinephileFeature.RELEASE_CALENDAR.isNew(acknowledgedFeatures)) HubBadge.New else null,
+            onClick = {
+                onFeatureTapped(CinephileFeature.RELEASE_CALENDAR)
+                onOpenReleaseCalendar()
             }
         )
 
@@ -281,6 +297,7 @@ fun rememberCinephileHubData(
         val carouselItems = listOf(
             gameItem,
             pollItem,
+            calendarItem,
             matchItem,
             diaryItem,
             myListsItem,
@@ -300,7 +317,14 @@ fun rememberCinephileHubData(
             ),
             CinephileHubCategory(
                 type = HubCategoryType.MY_CINEMA,
-                items = listOf(diaryItem, myListsItem, tasteItem, receiptItem, challengesItem)
+                items = listOf(
+                    calendarItem,
+                    diaryItem,
+                    myListsItem,
+                    tasteItem,
+                    receiptItem,
+                    challengesItem
+                )
             ),
             CinephileHubCategory(
                 type = HubCategoryType.COMMUNITY_EXPLORE,

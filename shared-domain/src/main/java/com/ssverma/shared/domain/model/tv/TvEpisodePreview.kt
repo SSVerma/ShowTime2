@@ -8,5 +8,6 @@ data class TvEpisodePreview(
     val airDate: LocalDate?,
     val displayAirDate: String?,
     val seasonNumber: Int,
-    val episodeNumber: Int
+    val episodeNumber: Int,
+    val runtimeMinutes: Int? = null
 )
