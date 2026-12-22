@@ -17,6 +17,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.runBlocking
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -30,6 +31,8 @@ class ShowTimeNotificationManager @Inject constructor(
     companion object {
         const val CHANNEL_ID_GENERAL = "general_notifications"
         const val CHANNEL_ID_REMINDERS = "airing_reminders"
+        private val notificationIdCounter =
+            AtomicInteger((System.currentTimeMillis() and 0x7FFFFFFF).toInt())
     }
 
     fun createNotificationChannels() {
@@ -92,9 +95,15 @@ class ShowTimeNotificationManager @Inject constructor(
             }
         }
 
-        builder.setContentIntent(createPendingIntent(deepLink))
+        val notificationId = notificationIdCounter.incrementAndGet()
+        builder.setContentIntent(
+            createPendingIntent(
+                deepLink = deepLink,
+                requestCode = notificationId
+            )
+        )
 
-        notificationManager.notify(System.currentTimeMillis().toInt(), builder.build())
+        notificationManager.notify(notificationId, builder.build())
     }
 
     fun showNotification(
@@ -122,12 +131,18 @@ class ShowTimeNotificationManager @Inject constructor(
             }
         }
 
-        builder.setContentIntent(createPendingIntent(deepLink))
+        val notificationId = notificationIdCounter.incrementAndGet()
+        builder.setContentIntent(
+            createPendingIntent(
+                deepLink = deepLink,
+                requestCode = notificationId
+            )
+        )
 
-        notificationManager.notify(System.currentTimeMillis().toInt(), builder.build())
+        notificationManager.notify(notificationId, builder.build())
     }
 
-    private fun createPendingIntent(deepLink: String?): PendingIntent {
+    private fun createPendingIntent(deepLink: String?, requestCode: Int): PendingIntent {
         if (!deepLink.isNullOrBlank()) {
             try {
                 val intent = Intent(
@@ -140,7 +155,7 @@ class ShowTimeNotificationManager @Inject constructor(
 
                 return PendingIntent.getActivity(
                     context,
-                    0,
+                    requestCode,
                     intent,
                     PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
                 )
@@ -152,7 +167,7 @@ class ShowTimeNotificationManager @Inject constructor(
         val launchIntent = context.packageManager.getLaunchIntentForPackage(context.packageName)
         return PendingIntent.getActivity(
             context,
-            0,
+            requestCode,
             launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

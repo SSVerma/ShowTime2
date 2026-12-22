@@ -3,6 +3,7 @@ package com.ssverma.showtime.notifications
 import android.content.Context
 import com.ssverma.core.notifications.Notifications
 import com.ssverma.core.notifications.ShowTimeNotificationManager
+import com.ssverma.showtime.BuildConfig
 import com.ssverma.shared.data.worker.ReleaseRadarWorker
 import com.ssverma.shared.domain.repository.AppConfigRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -37,8 +38,14 @@ class NotificationSyncManager @Inject constructor(
                 if (enabled) {
                     notificationManager.createNotificationChannels()
                     notifications.subscribeToTopic(TOPIC_ALL_USERS)
+                    if (BuildConfig.DEBUG) {
+                        notifications.subscribeToTopic(TOPIC_DEV_TEST_DEVICES)
+                    }
                 } else {
                     notifications.unsubscribeFromTopic(TOPIC_ALL_USERS)
+                    if (BuildConfig.DEBUG) {
+                        notifications.unsubscribeFromTopic(TOPIC_DEV_TEST_DEVICES)
+                    }
                 }
             }
             .launchIn(scope)
@@ -61,5 +68,6 @@ class NotificationSyncManager @Inject constructor(
 
     companion object {
         private const val TOPIC_ALL_USERS = "all_users"
+        private const val TOPIC_DEV_TEST_DEVICES = "dev_test_devices"
     }
 }
