@@ -116,9 +116,10 @@ class ReleaseRadarProcessor @Inject constructor(
                 watchlistDao.markTheatricalNotified(candidate.mediaId)
             }
 
-            // Tier 2: Streaming Arrival Radar (Strictly Capped: Max 3 TMDB API calls per day)
+            // Tier 2: Streaming Arrival & Availability Flip Radar (Strictly Capped: Max 3 total TMDB API calls/day)
             // If already notified for theatrical premiere today, skip streaming checks to avoid notification spam
             if (!notificationDispatched) {
+                val nowEpochMs = System.currentTimeMillis()
                 val minReleaseDateIso =
                     currentDate.minusDays(ReleaseRadarConfig.STREAMING_WINDOW_MAX_DAYS)
                         .formatAsIso().orEmpty()
@@ -126,21 +127,43 @@ class ReleaseRadarProcessor @Inject constructor(
                     currentDate.minusDays(ReleaseRadarConfig.STREAMING_WINDOW_MIN_DAYS)
                         .formatAsIso().orEmpty()
                 val minRecheckEpochMs =
-                    System.currentTimeMillis() - TimeUnit.DAYS.toMillis(ReleaseRadarConfig.STREAMING_RECHECK_COOLDOWN_DAYS)
+                    nowEpochMs - TimeUnit.DAYS.toMillis(ReleaseRadarConfig.STREAMING_RECHECK_COOLDOWN_DAYS)
 
-                val streamingCandidates = watchlistDao.getStreamingRadarCandidates(
+                val recentCandidates = watchlistDao.getStreamingRadarCandidates(
                     minReleaseDateIso = minReleaseDateIso,
                     maxReleaseDateIso = maxReleaseDateIso,
                     minRecheckEpochMs = minRecheckEpochMs,
                     limit = ReleaseRadarConfig.MAX_STREAMING_CALLS_PER_DAY
                 )
 
+                val remainingBudget =
+                    (ReleaseRadarConfig.MAX_STREAMING_CALLS_PER_DAY - recentCandidates.size)
+                        .coerceAtLeast(0)
+                val flipCandidates = if (remainingBudget > 0) {
+                    val flipRecheckEpochMs =
+                        nowEpochMs - TimeUnit.DAYS.toMillis(
+                            ReleaseRadarConfig.AVAILABILITY_FLIP_RECHECK_COOLDOWN_DAYS
+                        )
+                    watchlistDao.getAvailabilityFlipCandidates(
+                        maxReleaseDateIso = minReleaseDateIso,
+                        minRecheckEpochMs = flipRecheckEpochMs,
+                        limit = remainingBudget
+                    )
+                } else {
+                    emptyList()
+                }
+
                 val region =
                     appConfigRepository.watchProviderRegion.value.ifBlank { ReleaseRadarConfig.DEFAULT_REGION }
                         .uppercase()
                 val userSubscriptions = appConfigRepository.userStreamingSubscriptions.first()
 
-                for (candidate in streamingCandidates) {
+                val evaluationQueue = buildList {
+                    recentCandidates.forEach { candidate -> add(candidate to false) }
+                    flipCandidates.forEach { candidate -> add(candidate to true) }
+                }
+
+                for ((candidate, isOlderCatalog) in evaluationQueue) {
                     if (candidate.title.isBlank()) {
                         continue
                     }
@@ -168,86 +191,127 @@ class ReleaseRadarProcessor @Inject constructor(
                                 ReleaseRadarConfig.DEFAULT_REGION
                             )
 
-                            val availableProviders = mutableListOf<RemoteProviderInfo>()
-                            regionProviders?.flatRate?.let { availableProviders.addAll(it) }
-                            regionProviders?.free?.let { availableProviders.addAll(it) }
-                            regionProviders?.ads?.let { availableProviders.addAll(it) }
-
-                            val matchedProviders = filterMatchedProviders(
-                                availableProviders = availableProviders,
-                                userSubscriptions = userSubscriptions
+                            val outcome = AvailabilityFlipEvaluator.evaluate(
+                                regionProviders = regionProviders,
+                                userSubscriptions = userSubscriptions,
+                                previousKnownProviders = candidate.knownStreamingProviders,
+                                isOlderCatalogTitle = isOlderCatalog
                             )
 
-                            if (matchedProviders.isNotEmpty()) {
-                                val providerNames = formatStreamingProviderNames(matchedProviders)
-                                if (!notificationDispatched) {
-                                    val title = context.getString(
-                                        R.string.release_radar_streaming_title,
-                                        candidate.title
-                                    )
-                                    val message = context.getString(
-                                        R.string.release_radar_streaming_desc,
-                                        providerNames
-                                    )
-                                    val imageUrl =
-                                        candidate.posterImageUrl.ifBlank { candidate.backdropImageUrl }
-                                    val deepLink = buildMovieDeepLink(candidate.mediaId)
+                            when (outcome) {
+                                is StreamingAvailabilityOutcome.NotifyArrival,
+                                is StreamingAvailabilityOutcome.NotifyFlip -> {
+                                    val isFlip = outcome is StreamingAvailabilityOutcome.NotifyFlip
+                                    val providerNames = when (outcome) {
+                                        is StreamingAvailabilityOutcome.NotifyArrival -> outcome.providerNames
+                                        is StreamingAvailabilityOutcome.NotifyFlip -> outcome.providerNames
+                                    }
+                                    val isFree = when (outcome) {
+                                        is StreamingAvailabilityOutcome.NotifyArrival -> outcome.isFreeStreaming
+                                        is StreamingAvailabilityOutcome.NotifyFlip -> outcome.isFreeStreaming
+                                    }
 
-                                    notificationManager.showReminderNotification(
-                                        title = title,
-                                        message = message,
-                                        imageUrl = imageUrl.ifBlank { null },
-                                        deepLink = deepLink
-                                    )
-                                    notificationDispatched = true
-                                    streamingNotifiedCount++
-                                    analytics.logEvent(
-                                        ReleaseRadarAnalyticsEvent.StreamingAlertTriggered(
-                                            mediaId = candidate.mediaId,
-                                            title = candidate.title,
-                                            providers = providerNames
+                                    if (!notificationDispatched) {
+                                        val titleRes = when {
+                                            isFlip && isFree -> R.string.release_radar_flip_free_title
+                                            isFlip -> R.string.release_radar_flip_title
+                                            else -> R.string.release_radar_streaming_title
+                                        }
+                                        val descRes = when {
+                                            isFlip && isFree -> R.string.release_radar_flip_free_desc
+                                            isFlip -> R.string.release_radar_flip_desc
+                                            else -> R.string.release_radar_streaming_desc
+                                        }
+
+                                        val title = context.getString(titleRes, candidate.title)
+                                        val message = context.getString(descRes, providerNames)
+                                        val imageUrl =
+                                            candidate.posterImageUrl.ifBlank { candidate.backdropImageUrl }
+                                        val deepLink = buildMovieDeepLink(candidate.mediaId)
+
+                                        notificationManager.showReminderNotification(
+                                            title = title,
+                                            message = message,
+                                            imageUrl = imageUrl.ifBlank { null },
+                                            deepLink = deepLink
                                         )
-                                    )
+                                        notificationDispatched = true
+                                        streamingNotifiedCount++
+                                        analytics.logEvent(
+                                            ReleaseRadarAnalyticsEvent.StreamingAlertTriggered(
+                                                mediaId = candidate.mediaId,
+                                                title = candidate.title,
+                                                providers = providerNames,
+                                                isAvailabilityFlip = isFlip,
+                                                isFreeStreaming = isFree
+                                            )
+                                        )
+                                        watchlistDao.updateStreamingCheckStatus(
+                                            mediaId = candidate.mediaId,
+                                            checkEpochMs = System.currentTimeMillis(),
+                                            providers = providerNames,
+                                            hasNotified = true
+                                        )
+                                    } else {
+                                        // Notification budget already spent today: preserve prior marker so flips aren't lost
+                                        val preservedProviders = if (isFlip) {
+                                            ReleaseRadarConfig.RENT_BUY_ONLY_MARKER
+                                        } else {
+                                            providerNames
+                                        }
+                                        watchlistDao.updateStreamingCheckStatus(
+                                            mediaId = candidate.mediaId,
+                                            checkEpochMs = System.currentTimeMillis(),
+                                            providers = preservedProviders,
+                                            hasNotified = false
+                                        )
+                                    }
+                                }
 
+                                is StreamingAvailabilityOutcome.BaselineAlreadyStreaming -> {
+                                    // Silently baseline older catalog movies already on streaming to avoid spam
                                     watchlistDao.updateStreamingCheckStatus(
                                         mediaId = candidate.mediaId,
                                         checkEpochMs = System.currentTimeMillis(),
-                                        providers = providerNames,
+                                        providers = outcome.providerNames,
                                         hasNotified = true
                                     )
-                                } else {
-                                    // Notification budget already spent today: record cooldown so we don't re-query TMDB tomorrow
+                                }
+
+                                StreamingAvailabilityOutcome.MarkRentBuyOnly -> {
+                                    // Armed for future rent/buy -> included/free flip detection
                                     watchlistDao.updateStreamingCheckStatus(
                                         mediaId = candidate.mediaId,
                                         checkEpochMs = System.currentTimeMillis(),
-                                        providers = providerNames,
+                                        providers = ReleaseRadarConfig.RENT_BUY_ONLY_MARKER,
                                         hasNotified = false
                                     )
                                 }
-                            } else {
-                                // Not available on streaming: cache timestamp to enforce 7-day cooldown
-                                watchlistDao.updateStreamingCheckStatus(
-                                    mediaId = candidate.mediaId,
-                                    checkEpochMs = System.currentTimeMillis(),
-                                    providers = "",
-                                    hasNotified = false
-                                )
+
+                                StreamingAvailabilityOutcome.NotAvailableYet -> {
+                                    watchlistDao.updateStreamingCheckStatus(
+                                        mediaId = candidate.mediaId,
+                                        checkEpochMs = System.currentTimeMillis(),
+                                        providers = "",
+                                        hasNotified = false
+                                    )
+                                }
                             }
                         } else {
-                            // Non-success TMDB response (e.g. 404/rate-limit): enforce 7-day cooldown to avoid daily churn
+                            // Non-success TMDB response (e.g. 404/rate-limit): enforce cooldown to avoid daily churn
                             watchlistDao.updateStreamingCheckStatus(
                                 mediaId = candidate.mediaId,
                                 checkEpochMs = System.currentTimeMillis(),
-                                providers = "",
+                                providers = candidate.knownStreamingProviders,
                                 hasNotified = false
                             )
                         }
                     } catch (_: Exception) {
-                        // Transient network or serialization error: enforce cooldown so a failing movie cannot spin daily
+                        // Transient network or serialization error: enforce cooldown while preserving prior state
                         watchlistDao.updateStreamingCheckStatus(
                             mediaId = candidate.mediaId,
                             checkEpochMs = System.currentTimeMillis(),
-                            providers = "",
+                            providers = candidate.knownStreamingProviders,
                             hasNotified = false
                         )
                     }
@@ -291,15 +355,14 @@ class ReleaseRadarProcessor @Inject constructor(
             availableProviders: List<RemoteProviderInfo>,
             userSubscriptions: Set<Int>
         ): List<RemoteProviderInfo> {
-            return if (userSubscriptions.isNotEmpty()) {
-                availableProviders.filter { it.providerId in userSubscriptions }
-            } else {
-                availableProviders
-            }
+            return AvailabilityFlipEvaluator.filterMatchedProviders(
+                availableProviders = availableProviders,
+                userSubscriptions = userSubscriptions
+            )
         }
 
         fun formatStreamingProviderNames(providers: List<RemoteProviderInfo>): String {
-            return providers.take(3).joinToString(", ") { it.providerName }
+            return AvailabilityFlipEvaluator.formatStreamingProviderNames(providers)
         }
     }
 }

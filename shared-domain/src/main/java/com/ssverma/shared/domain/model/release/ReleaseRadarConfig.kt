@@ -35,6 +35,17 @@ object ReleaseRadarConfig {
     const val STREAMING_RECHECK_COOLDOWN_DAYS = 7L
 
     /**
+     * Recheck cooldown in days before re-checking older catalog titles (>120d) for rent/buy -> included flips.
+     */
+    const val AVAILABILITY_FLIP_RECHECK_COOLDOWN_DAYS = 14L
+
+    /**
+     * Sentinel marker stored in `knownStreamingProviders` when a checked title is currently rent/buy only.
+     * Reuses the existing WatchlistEntity column so zero Room schema migration is required.
+     */
+    const val RENT_BUY_ONLY_MARKER = "__rent_buy__"
+
+    /**
      * Default fallback ISO-3166-1 alpha-2 country code for watch provider lookups.
      */
     const val DEFAULT_REGION = "US"

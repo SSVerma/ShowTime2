@@ -449,9 +449,185 @@ class ReleaseRadarProcessorTest {
                 mockWatchlistDao.updateStreamingCheckStatus(
                     mediaId = 300,
                     checkEpochMs = any(),
-                    providers = "",
+                    providers = ReleaseRadarConfig.RENT_BUY_ONLY_MARKER,
                     hasNotified = false
                 )
+            }
+        }
+
+    @Test
+    fun `executeRadar detects older catalog rent-buy to included flip and fires flip alert`() =
+        runTest {
+            coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates(any()) } returns emptyList()
+            coEvery {
+                mockWatchlistDao.getStreamingRadarCandidates(any(), any(), any(), any())
+            } returns emptyList()
+
+            val olderMovie = WatchlistEntity(
+                mediaId = 700,
+                mediaType = "movie",
+                title = "Civil War",
+                posterImageUrl = "/civilwar.jpg",
+                backdropImageUrl = "",
+                voteAvg = 7.4f,
+                releaseDate = "2024-04-12",
+                lastStreamingCheckEpochMs = 1_000L,
+                knownStreamingProviders = ReleaseRadarConfig.RENT_BUY_ONLY_MARKER
+            )
+            coEvery {
+                mockWatchlistDao.getAvailabilityFlipCandidates(any(), any(), eq(3))
+            } returns listOf(olderMovie)
+
+            userSubscriptionsFlow.value = setOf(119)
+
+            val prime = RemoteProviderInfo(
+                logoPath = null,
+                providerId = 119,
+                providerName = "Prime Video",
+                displayPriority = 1
+            )
+            val watchProvider = RemoteWatchProvider(
+                link = "https://tmdb.org",
+                flatRate = listOf(prime),
+                rent = null,
+                buy = null,
+                free = null,
+                ads = null
+            )
+            coEvery { mockTmdbApiService.getMovieWatchProviders(700) } returns ApiResponse.Success(
+                body = RemoteWatchProviderResponse(results = mapOf("US" to watchProvider)),
+                payload = mockk(relaxed = true)
+            )
+
+            val result = processor.executeRadar(testDate)
+
+            assertThat(result).isEqualTo(ReleaseRadarResult.Success)
+            verify(exactly = 1) {
+                mockNotificationManager.showReminderNotification(
+                    title = any(),
+                    message = any(),
+                    imageUrl = "/civilwar.jpg",
+                    deepLink = "showtime://showtime.ssverma.in/movie/700"
+                )
+            }
+            verify(exactly = 1) {
+                mockAnalytics.logEvent(
+                    match {
+                        it is ReleaseRadarAnalyticsEvent.StreamingAlertTriggered &&
+                                it.mediaId == 700 &&
+                                it.isAvailabilityFlip &&
+                                !it.isFreeStreaming &&
+                                it.providers == "Prime Video"
+                    }
+                )
+            }
+            coVerify(exactly = 1) {
+                mockWatchlistDao.updateStreamingCheckStatus(
+                    mediaId = 700,
+                    checkEpochMs = any(),
+                    providers = "Prime Video",
+                    hasNotified = true
+                )
+            }
+        }
+
+    @Test
+    fun `executeRadar silently baselines older catalog movie already on streaming without notifying`() =
+        runTest {
+            coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates(any()) } returns emptyList()
+            coEvery {
+                mockWatchlistDao.getStreamingRadarCandidates(any(), any(), any(), any())
+            } returns emptyList()
+
+            val classicMovie = WatchlistEntity(
+                mediaId = 800,
+                mediaType = "movie",
+                title = "Inception",
+                posterImageUrl = "/inception.jpg",
+                backdropImageUrl = "",
+                voteAvg = 8.8f,
+                releaseDate = "2010-07-16",
+                lastStreamingCheckEpochMs = 0L,
+                knownStreamingProviders = ""
+            )
+            coEvery {
+                mockWatchlistDao.getAvailabilityFlipCandidates(any(), any(), eq(3))
+            } returns listOf(classicMovie)
+
+            val netflix = RemoteProviderInfo(
+                logoPath = null,
+                providerId = 8,
+                providerName = "Netflix",
+                displayPriority = 1
+            )
+            val watchProvider = RemoteWatchProvider(
+                link = "https://tmdb.org",
+                flatRate = listOf(netflix),
+                rent = null,
+                buy = null,
+                free = null,
+                ads = null
+            )
+            coEvery { mockTmdbApiService.getMovieWatchProviders(800) } returns ApiResponse.Success(
+                body = RemoteWatchProviderResponse(results = mapOf("US" to watchProvider)),
+                payload = mockk(relaxed = true)
+            )
+
+            val result = processor.executeRadar(testDate)
+
+            assertThat(result).isEqualTo(ReleaseRadarResult.Success)
+            verify(exactly = 0) {
+                mockNotificationManager.showReminderNotification(any(), any(), any(), any())
+            }
+            coVerify(exactly = 1) {
+                mockWatchlistDao.updateStreamingCheckStatus(
+                    mediaId = 800,
+                    checkEpochMs = any(),
+                    providers = "Netflix",
+                    hasNotified = true
+                )
+            }
+        }
+
+    @Test
+    fun `executeRadar shares strict 3-call daily budget between recent and flip candidates`() =
+        runTest {
+            coEvery { mockWatchlistDao.getTheatricalReleaseAlertCandidates(any()) } returns emptyList()
+            val recent = listOf(
+                WatchlistEntity(
+                    mediaId = 901,
+                    mediaType = "movie",
+                    title = "Recent 1",
+                    posterImageUrl = "",
+                    backdropImageUrl = "",
+                    voteAvg = 7.0f,
+                    releaseDate = "2026-07-15"
+                ),
+                WatchlistEntity(
+                    mediaId = 902,
+                    mediaType = "movie",
+                    title = "Recent 2",
+                    posterImageUrl = "",
+                    backdropImageUrl = "",
+                    voteAvg = 7.0f,
+                    releaseDate = "2026-07-16"
+                )
+            )
+            coEvery {
+                mockWatchlistDao.getStreamingRadarCandidates(any(), any(), any(), eq(3))
+            } returns recent
+            coEvery {
+                mockWatchlistDao.getAvailabilityFlipCandidates(any(), any(), eq(1))
+            } returns emptyList()
+            coEvery { mockTmdbApiService.getMovieWatchProviders(any()) } returns ApiResponse.Success(
+                body = RemoteWatchProviderResponse(results = emptyMap()),
+                payload = mockk(relaxed = true)
+            )
+
+            processor.executeRadar(testDate)
+
+            coVerify(exactly = 1) {
+                mockWatchlistDao.getAvailabilityFlipCandidates(any(), any(), eq(1))
             }
         }
 

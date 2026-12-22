@@ -25,13 +25,17 @@ sealed class ReleaseRadarAnalyticsEvent(
     data class StreamingAlertTriggered(
         val mediaId: Int,
         val title: String,
-        val providers: String
+        val providers: String,
+        val isAvailabilityFlip: Boolean = false,
+        val isFreeStreaming: Boolean = false
     ) : ReleaseRadarAnalyticsEvent(
         eventName = ReleaseRadarAnalyticsEventName.RELEASE_RADAR_STREAMING_ALERT,
         params = mapOf(
             SharedAnalyticsKeys.MEDIA_ID to mediaId,
             SharedAnalyticsKeys.MEDIA_TITLE to title,
-            ReleaseRadarAnalyticsKeys.PROVIDERS to providers
+            ReleaseRadarAnalyticsKeys.PROVIDERS to providers,
+            ReleaseRadarAnalyticsKeys.IS_AVAILABILITY_FLIP to isAvailabilityFlip,
+            ReleaseRadarAnalyticsKeys.IS_FREE_STREAMING to isFreeStreaming
         )
     )
 

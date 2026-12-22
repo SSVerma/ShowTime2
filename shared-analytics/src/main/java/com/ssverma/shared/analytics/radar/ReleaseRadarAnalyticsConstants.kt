@@ -5,6 +5,8 @@ object ReleaseRadarAnalyticsKeys {
     const val THEATRICAL_NOTIFIED_COUNT = "theatrical_notified_count"
     const val STREAMING_CHECKED_COUNT = "streaming_checked_count"
     const val STREAMING_NOTIFIED_COUNT = "streaming_notified_count"
+    const val IS_AVAILABILITY_FLIP = "is_availability_flip"
+    const val IS_FREE_STREAMING = "is_free_streaming"
 }
 
 object ReleaseRadarAnalyticsEventName {

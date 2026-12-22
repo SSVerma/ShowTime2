@@ -5,4 +5,8 @@
     <string name="release_radar_streaming_title">%1$s is now streaming!</string>
     <string name="release_radar_streaming_desc">Available to stream on %1$s. Tap to watch.</string>
     <string name="release_radar_streaming_desc_general">Now available to stream. Tap to check providers.</string>
+    <string name="release_radar_flip_title">%1$s is now included to stream!</string>
+    <string name="release_radar_flip_desc">No longer rent or buy only — now included on %1$s. Tap to watch.</string>
+    <string name="release_radar_flip_free_title">%1$s is now free to stream!</string>
+    <string name="release_radar_flip_free_desc">Now available free on %1$s. Tap to watch.</string>
 </resources>

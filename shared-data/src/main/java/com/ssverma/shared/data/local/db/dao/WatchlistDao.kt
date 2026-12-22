@@ -64,6 +64,24 @@ interface WatchlistDao {
         limit: Int = 3
     ): List<WatchlistEntity>
 
+    @Query(
+        """
+        SELECT * FROM watchlist 
+        WHERE mediaType = 'movie' 
+          AND hasNotifiedStreaming = 0 
+          AND releaseDate != '' 
+          AND releaseDate < :maxReleaseDateIso 
+          AND lastStreamingCheckEpochMs < :minRecheckEpochMs 
+        ORDER BY lastStreamingCheckEpochMs ASC 
+        LIMIT :limit
+        """
+    )
+    suspend fun getAvailabilityFlipCandidates(
+        maxReleaseDateIso: String,
+        minRecheckEpochMs: Long,
+        limit: Int = 3
+    ): List<WatchlistEntity>
+
     @Query("UPDATE watchlist SET lastStreamingCheckEpochMs = :checkEpochMs, knownStreamingProviders = :providers, hasNotifiedStreaming = :hasNotified WHERE mediaId = :mediaId")
     suspend fun updateStreamingCheckStatus(
         mediaId: Int,
