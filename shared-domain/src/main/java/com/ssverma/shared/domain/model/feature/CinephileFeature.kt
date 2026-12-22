@@ -21,7 +21,9 @@ enum class CinephileFeature(
     EPISODE_HEATMAP("hub_episode_heatmap", isBadgeEligible = true),
     FILMOGRAPHY_TRACKER("hub_filmography_tracker", isBadgeEligible = true),
     LIBRARY_IMPORTER("hub_library_importer", isBadgeEligible = true),
-    RELEASE_CALENDAR("hub_release_calendar", isBadgeEligible = true);
+    RELEASE_CALENDAR("hub_release_calendar", isBadgeEligible = true),
+    POST_CREDITS_SCENE("hub_post_credits_scene", isBadgeEligible = true),
+    AVAILABILITY_FLIPS("hub_availability_flips", isBadgeEligible = true);
 
     fun isNew(acknowledgedFeatures: Set<String>): Boolean {
         return isBadgeEligible && id !in acknowledgedFeatures

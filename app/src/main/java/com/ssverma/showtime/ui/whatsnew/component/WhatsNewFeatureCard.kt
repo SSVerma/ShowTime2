@@ -20,6 +20,7 @@ import com.ssverma.core.ui.theme.spacing
 import com.ssverma.shared.domain.model.feature.CinephileFeature
 import com.ssverma.showtime.ui.whatsnew.WhatsNewFeature
 import com.ssverma.feature.match.ui.component.MovieMatchIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.AvailabilityFlipsIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.BacklogChallengesIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.CinemaDiaryIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.CinemaReceiptIllustration
@@ -32,6 +33,8 @@ import com.ssverma.showtime.ui.whatsnew.illustration.FilmographyTrackerIllustrat
 import com.ssverma.showtime.ui.whatsnew.illustration.FourFavoritesIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.LibraryImporterIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.MyListsIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.PostCreditsIllustration
+import com.ssverma.showtime.ui.whatsnew.illustration.ReleaseCalendarIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.TasteProfileIllustration
 import com.ssverma.showtime.ui.whatsnew.illustration.WidgetsIllustration
 
@@ -54,6 +57,9 @@ fun WhatsNewFeatureCard(
                 .height(210.dp)
         ) {
             when (feature.feature) {
+                CinephileFeature.RELEASE_CALENDAR -> ReleaseCalendarIllustration()
+                CinephileFeature.POST_CREDITS_SCENE -> PostCreditsIllustration()
+                CinephileFeature.AVAILABILITY_FLIPS -> AvailabilityFlipsIllustration()
                 CinephileFeature.LIBRARY_IMPORTER -> LibraryImporterIllustration()
                 CinephileFeature.FILMOGRAPHY_TRACKER -> FilmographyTrackerIllustration()
                 CinephileFeature.EPISODE_HEATMAP -> EpisodeHeatmapIllustration()

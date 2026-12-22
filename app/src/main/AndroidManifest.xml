@@ -74,6 +74,12 @@
                 <data android:pathPrefix="/discovery" />
                 <data android:pathPrefix="/browse" />
                 <data android:pathPrefix="/diary" />
+                <data android:pathPrefix="/calendar" />
+                <data android:pathPrefix="/release_calendar" />
+                <data android:pathPrefix="/whatsnew" />
+                <data android:pathPrefix="/whats_new" />
+                <data android:pathPrefix="/profile" />
+                <data android:pathPrefix="/account" />
                 <data android:pathPrefix="/taste" />
                 <data android:pathPrefix="/recommendations" />
                 <data android:pathPrefix="/wrapped" />

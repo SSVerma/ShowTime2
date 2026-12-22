@@ -242,10 +242,28 @@
     <string name="cd_voted_check">Voted</string>
 
     <!-- What's New Feature Tour -->
-    <string name="drawer_whats_new">What\'s New in 2.2</string>
-    <string name="whats_new_v2_headline">ShowTime 2.2 is Here</string>
+    <string name="drawer_whats_new">What\'s New in 2.3</string>
+    <string name="whats_new_v2_headline">ShowTime 2.3 is Here</string>
     <string name="whats_new_v2_subheadline">Discover powerful new tools built for cinema lovers</string>
-    <string name="whats_new_spotlight_tag">SHOWTIME 2.2 • FEATURE %1$d OF %2$d</string>
+    <string name="whats_new_spotlight_tag">SHOWTIME 2.3 • FEATURE %1$d OF %2$d</string>
+
+    <string name="whats_new_calendar_title">Release Calendar</string>
+    <string name="whats_new_calendar_desc">Visual monthly &amp; weekly schedule for upcoming episodes, movie drops, and binge time left.</string>
+
+    <string name="whats_new_post_credits_title">Post-Credits Scene?</string>
+    <string name="whats_new_post_credits_desc">Spoiler-free community badge telling you when to stay in your seat after the credits.</string>
+
+    <string name="whats_new_flips_title">Availability Flip Alerts</string>
+    <string name="whats_new_flips_desc">Get notified when watchlisted Rent/Buy movies arrive included or free on your services.</string>
+
+    <string name="whats_new_illus_calendar_month">December</string>
+    <string name="whats_new_illus_binge_label">6h 40m left</string>
+    <string name="whats_new_illus_stay_seated">Stay in your seat (94%)</string>
+    <string name="whats_new_illus_mid_label">Mid-Credits</string>
+    <string name="whats_new_illus_after_label">After End</string>
+    <string name="whats_new_illus_flip_headline">Now Included</string>
+    <string name="whats_new_illus_flip_sub">Rent/Buy to Streaming</string>
+    <string name="whats_new_illus_included_now">Stream free on your apps</string>
 
     <string name="whats_new_importer_title">Letterboxd &amp; IMDb Importer</string>
     <string name="whats_new_importer_desc">Import diary, ratings &amp; watchlist CSVs from Letterboxd or IMDb locally.</string>
@@ -308,7 +326,7 @@
     <string name="whats_new_try_feature">Try %1$s</string>
     <string name="whats_new_try_feature_default">Try It Now</string>
     <string name="whats_new_revisit_feature">Revisit %1$s</string>
-    <string name="whats_new_get_started">Explore ShowTime 2.2</string>
+    <string name="whats_new_get_started">Explore ShowTime 2.3</string>
     <string name="whats_new_finish_tour">Finish Tour</string>
     <string name="whats_new_next">Next</string>
     <string name="whats_new_skip">Skip Tour</string>
@@ -316,9 +334,9 @@
     <string name="whats_new_explored_badge">Explored</string>
     <string name="whats_new_page_indicator_cd">Feature %1$d of %2$d</string>
     <string name="whats_new_close_cd">Close What\'s New</string>
-    <string name="whats_new_banner_badge">SHOWTIME 2.2</string>
-    <string name="whats_new_banner_title">What\'s New in ShowTime 2.2</string>
-    <string name="whats_new_banner_desc">Letterboxd &amp; IMDb importer, Filmography Tracker, Episode Heatmap, Four Favorites &amp; Custom Posters.</string>
+    <string name="whats_new_banner_badge">SHOWTIME 2.3</string>
+    <string name="whats_new_banner_title">What\'s New in ShowTime 2.3</string>
+    <string name="whats_new_banner_desc">Release Calendar, Binge Time Left, Post-Credits Scene badge, and Availability Flip alerts.</string>
     <string name="whats_new_banner_cta">Take the Tour</string>
     <string name="whats_new_banner_dismiss_cd">Dismiss What\'s New banner</string>
 
@@ -389,13 +407,13 @@
 
     <string name="press_back_again_to_exit">Press back again to exit</string>
 
-    <!-- ShowTime 2.0 Splash -->
-    <string name="version_2_0">2.0</string>
-    <string name="splash_version_label">VERSION 2.0 PREMIERE</string>
+    <!-- ShowTime Release Splash -->
+    <string name="version_2_0">2.3</string>
+    <string name="splash_version_label">VERSION 2.3</string>
     <string name="splash_tagline">Your ultimate cinematic companion</string>
     <string name="splash_lets_go">Let\'s Go</string>
     <string name="splash_tap_to_skip">Tap anywhere to skip</string>
-    <string name="splash_replay">ShowTime 2.0 Intro</string>
+    <string name="splash_replay">ShowTime 2.3 Intro</string>
 
     <!-- Rate & Share Shelf -->
     <string name="rate_shelf_title">Enjoying ShowTime?</string>

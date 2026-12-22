@@ -1,6 +1,7 @@
 package com.ssverma.showtime.navigation
 
 import androidx.navigation3.runtime.NavKey
+import com.ssverma.feature.account.navigation.ProfileNavKey
 import com.ssverma.feature.library.navigation.BacklogChallengeNavKey
 import com.ssverma.feature.library.navigation.ChallengeDetailNavKey
 import com.ssverma.feature.library.navigation.CinemaDiaryNavKey
@@ -8,6 +9,7 @@ import com.ssverma.feature.library.navigation.CinemaReceiptNavKey
 import com.ssverma.feature.library.navigation.CinephileWrappedNavKey
 import com.ssverma.feature.library.navigation.LibraryHomeNavKey
 import com.ssverma.feature.library.navigation.LibraryTabDestination
+import com.ssverma.feature.library.navigation.ReleaseCalendarNavKey
 import com.ssverma.feature.library.navigation.SecretSharedListNavKey
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
@@ -69,6 +71,12 @@ object ShowTimeDeepLinkHandler {
     private const val PATH_RECOMMENDATIONS = "recommendations"
 
     private const val PATH_DIARY = "diary"
+    private const val PATH_CALENDAR = "calendar"
+    private const val PATH_RELEASE_CALENDAR = "release_calendar"
+    private const val PATH_WHATS_NEW = "whatsnew"
+    private const val PATH_WHATS_NEW_UNDERSCORE = "whats_new"
+    private const val PATH_PROFILE = "profile"
+    private const val PATH_ACCOUNT = "account"
 
     private const val PATH_SECRET_LIST_SHORT = "l"
     private const val PATH_SECRET_LIST = "secret_list"
@@ -179,6 +187,12 @@ object ShowTimeDeepLinkHandler {
                 PATH_TASTE, PATH_RECOMMENDATIONS -> TasteProfileNavKey
 
                 PATH_DIARY -> CinemaDiaryNavKey
+
+                PATH_CALENDAR, PATH_RELEASE_CALENDAR -> ReleaseCalendarNavKey
+
+                PATH_WHATS_NEW, PATH_WHATS_NEW_UNDERSCORE -> WhatsNewNavKey
+
+                PATH_PROFILE, PATH_ACCOUNT -> ProfileNavKey
 
                 PATH_SECRET_LIST_SHORT, PATH_SECRET_LIST, PATH_SHARED_LIST -> {
                     if (effectiveSegments.size >= 2) {

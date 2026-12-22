@@ -1,5 +1,6 @@
 package com.ssverma.showtime.navigation
 
+import com.ssverma.feature.account.navigation.ProfileNavKey
 import com.ssverma.feature.library.navigation.BacklogChallengeNavKey
 import com.ssverma.feature.library.navigation.ChallengeDetailNavKey
 import com.ssverma.feature.library.navigation.CinemaDiaryNavKey
@@ -7,6 +8,7 @@ import com.ssverma.feature.library.navigation.CinemaReceiptNavKey
 import com.ssverma.feature.library.navigation.CinephileWrappedNavKey
 import com.ssverma.feature.library.navigation.LibraryHomeNavKey
 import com.ssverma.feature.library.navigation.LibraryTabDestination
+import com.ssverma.feature.library.navigation.ReleaseCalendarNavKey
 import com.ssverma.feature.library.navigation.SecretSharedListNavKey
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
@@ -47,6 +49,42 @@ class ShowTimeDeepLinkHandlerTest {
     fun parse_diaryDeepLink_returnsCinemaDiaryNavKey() {
         val navKey = ShowTimeDeepLinkHandler.parse("https://showtime.ssverma.in/diary")
         assertEquals(CinemaDiaryNavKey, navKey)
+    }
+
+    @Test
+    fun parse_calendarDeepLink_returnsReleaseCalendarNavKey() {
+        assertEquals(
+            ReleaseCalendarNavKey,
+            ShowTimeDeepLinkHandler.parse("https://showtime.ssverma.in/calendar")
+        )
+        assertEquals(
+            ReleaseCalendarNavKey,
+            ShowTimeDeepLinkHandler.parse("showtime://showtime.ssverma.in/release_calendar")
+        )
+    }
+
+    @Test
+    fun parse_whatsNewDeepLink_returnsWhatsNewNavKey() {
+        assertEquals(
+            WhatsNewNavKey,
+            ShowTimeDeepLinkHandler.parse("https://showtime.ssverma.in/whatsnew")
+        )
+        assertEquals(
+            WhatsNewNavKey,
+            ShowTimeDeepLinkHandler.parse("showtime://showtime.ssverma.in/whats_new")
+        )
+    }
+
+    @Test
+    fun parse_profileDeepLink_returnsProfileNavKey() {
+        assertEquals(
+            ProfileNavKey,
+            ShowTimeDeepLinkHandler.parse("https://showtime.ssverma.in/profile")
+        )
+        assertEquals(
+            ProfileNavKey,
+            ShowTimeDeepLinkHandler.parse("showtime://showtime.ssverma.in/account")
+        )
     }
 
     @Test

@@ -68,6 +68,9 @@ fun WhatsNewScreen(
     val currentFeature = features.getOrNull(pagerState.currentPage) ?: features.first()
 
     val auraTargetColor = when (currentFeature.feature) {
+        CinephileFeature.RELEASE_CALENDAR -> MaterialTheme.colorScheme.primary
+        CinephileFeature.POST_CREDITS_SCENE -> MaterialTheme.colorScheme.tertiary
+        CinephileFeature.AVAILABILITY_FLIPS -> MaterialTheme.colorScheme.secondary
         CinephileFeature.LIBRARY_IMPORTER -> MaterialTheme.colorScheme.primary
         CinephileFeature.FILMOGRAPHY_TRACKER -> MaterialTheme.colorScheme.secondary
         CinephileFeature.EPISODE_HEATMAP -> MaterialTheme.colorScheme.tertiary

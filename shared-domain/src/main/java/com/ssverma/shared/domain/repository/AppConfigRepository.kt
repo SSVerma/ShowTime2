@@ -49,7 +49,7 @@ interface AppConfigRepository {
     /** Remote kill-switch for What's New tour. */
     val isWhatsNewEnabled: Flow<Boolean>
 
-    /** Current active campaign ID from Remote Config (defaults to "2.2.0"). */
+    /** Current active campaign ID from Remote Config (defaults to "2.3.0"). */
     val whatsNewCampaignId: Flow<String>
 
     /** Optional filter for active features in the tour (comma-separated feature IDs). */

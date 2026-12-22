@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.List
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Diversity3
 import androidx.compose.material.icons.rounded.EmojiEvents
@@ -13,6 +14,8 @@ import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GridView
 import androidx.compose.material.icons.rounded.HistoryEdu
+import androidx.compose.material.icons.rounded.MovieFilter
+import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material.icons.rounded.UploadFile
@@ -26,6 +29,7 @@ import com.ssverma.feature.library.navigation.CinemaDiaryNavKey
 import com.ssverma.feature.library.navigation.CinemaReceiptNavKey
 import com.ssverma.feature.library.navigation.LibraryHomeNavKey
 import com.ssverma.feature.library.navigation.LibraryTabDestination
+import com.ssverma.feature.library.navigation.ReleaseCalendarNavKey
 import com.ssverma.feature.library.navigation.TasteProfileNavKey
 import com.ssverma.feature.match.navigation.MatchRoomNavKey
 import com.ssverma.feature.movie.navigation.CinemaGameNavKey
@@ -47,6 +51,27 @@ data class WhatsNewFeature(
 
 object WhatsNewCatalog {
     val allFeatures: List<WhatsNewFeature> = listOf(
+        WhatsNewFeature(
+            feature = CinephileFeature.RELEASE_CALENDAR,
+            titleRes = R.string.whats_new_calendar_title,
+            descriptionRes = R.string.whats_new_calendar_desc,
+            icon = Icons.Rounded.CalendarMonth,
+            destinationNavKey = ReleaseCalendarNavKey
+        ),
+        WhatsNewFeature(
+            feature = CinephileFeature.POST_CREDITS_SCENE,
+            titleRes = R.string.whats_new_post_credits_title,
+            descriptionRes = R.string.whats_new_post_credits_desc,
+            icon = Icons.Rounded.MovieFilter,
+            destinationNavKey = MovieHomeNavKey
+        ),
+        WhatsNewFeature(
+            feature = CinephileFeature.AVAILABILITY_FLIPS,
+            titleRes = R.string.whats_new_flips_title,
+            descriptionRes = R.string.whats_new_flips_desc,
+            icon = Icons.Rounded.NotificationsActive,
+            destinationNavKey = LibraryHomeNavKey(initialTab = LibraryTabDestination.Watchlist)
+        ),
         WhatsNewFeature(
             feature = CinephileFeature.LIBRARY_IMPORTER,
             titleRes = R.string.whats_new_importer_title,

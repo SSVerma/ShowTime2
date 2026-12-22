@@ -9,7 +9,7 @@ class WhatsNewCatalogTest {
     @Test
     fun `whats new catalog contains all headline features`() {
         val features = WhatsNewCatalog.allFeatures
-        assertThat(features).hasSize(15)
+        assertThat(features).hasSize(18)
     }
 
     @Test
@@ -25,6 +25,9 @@ class WhatsNewCatalogTest {
         }
 
         assertThat(seenFeatures).containsExactly(
+            CinephileFeature.RELEASE_CALENDAR,
+            CinephileFeature.POST_CREDITS_SCENE,
+            CinephileFeature.AVAILABILITY_FLIPS,
             CinephileFeature.LIBRARY_IMPORTER,
             CinephileFeature.FILMOGRAPHY_TRACKER,
             CinephileFeature.EPISODE_HEATMAP,
